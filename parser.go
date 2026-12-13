@@ -1,30 +1,44 @@
 // Package anititleparser 提供零正则的本地动漫标题结构化解析功能，
+// 采用「预处理规整 → Document IR 词法切分 → 无副作用候选标注 → 区域上下文消歧 → 置信度裁决」分层架构，
 // 内置默认 TOML 规则并支持从用户补丁目录动态加载叠加自定义 TOML 补丁。
 package anititleparser
 
-// Parser 动漫标题解析器（单协程内可复用以减少内存分配）
+import (
+	"sync"
+
+	"github.com/shinonomeow/AniTitleParser/internal/pipeline"
+	"github.com/shinonomeow/AniTitleParser/internal/resolver"
+)
+
+// Parser 动漫标题解析器（无状态、并发安全，内置 sync.Pool 复用内部缓冲区，可直接跨协程共享）
 type Parser struct {
-	rules     *Rules
-	blocks    []Block
-	tokens    []Token
-	protSpans []byteSpan
+	engine *pipeline.Engine
 }
 
-// New 使用内置默认规则创建解析器实例
+var (
+	defaultParserOnce sync.Once
+	defaultParserInst *Parser
+)
+
+func defaultParser() *Parser {
+	defaultParserOnce.Do(func() {
+		defaultParserInst = NewWithRules(DefaultRules())
+	})
+	return defaultParserInst
+}
+
+// New 使用内置默认规则创建并发安全的解析器实例
 func New() *Parser {
 	return NewWithRules(DefaultRules())
 }
 
-// NewWithRules 使用指定规则集创建解析器实例（Rules 并发安全，可跨协程共享）
+// NewWithRules 使用指定规则集创建并发安全的解析器实例
 func NewWithRules(rules *Rules) *Parser {
-	if rules == nil {
+	if rules == nil || rules.compiled == nil {
 		rules = DefaultRules()
 	}
 	return &Parser{
-		rules:     rules,
-		blocks:    make([]Block, 0, 16),
-		tokens:    make([]Token, 0, 48),
-		protSpans: make([]byteSpan, 0, 4),
+		engine: pipeline.New(rules.compiled),
 	}
 }
 
@@ -37,56 +51,85 @@ func NewWithPatchDir(dir string) (*Parser, error) {
 	return NewWithRules(rules), nil
 }
 
-// Parse 使用默认规则解析单个动漫标题并返回完整元数据（并发安全）
+// Parse 使用默认规则解析单个动漫标题并返回完整元数据（并发安全，复用全局对象池）
 func Parse(title string) *Metadata {
-	return New().Parse(title)
+	return defaultParser().Parse(title)
 }
 
-// Parse 解析单个动漫标题并返回完整元数据
+// ParseWithTrace 使用默认规则解析单个动漫标题并返回完整元数据与诊断 Trace（并发安全）
+func ParseWithTrace(title string) (*Metadata, *Trace) {
+	return defaultParser().ParseWithTrace(title)
+}
+
+// Parse 解析单个动漫标题并返回完整元数据（并发安全）
 func (p *Parser) Parse(raw string) *Metadata {
-	meta := &Metadata{}
+	res := p.engine.Parse(raw)
+	return metadataFromResult(&res)
+}
 
-	s := cleanInput(raw)
-	if s == "" {
-		meta.Season = 1
-		meta.Version = 1
-		return meta
+// ParseWithTrace 解析单个动漫标题并返回完整元数据与可观测诊断 Trace（并发安全）
+func (p *Parser) ParseWithTrace(raw string) (*Metadata, *Trace) {
+	res, tr := p.engine.ParseWithTrace(raw)
+	return metadataFromResult(&res), traceFromInternal(&tr)
+}
+
+func metadataFromResult(res *resolver.Result) *Metadata {
+	return &Metadata{
+		Title:        res.Title,
+		TitleZH:      res.TitleZH,
+		TitleJP:      res.TitleJP,
+		TitleEN:      res.TitleEN,
+		EpisodeTitle: res.EpisodeTitle,
+		Season:       res.Season,
+		SeasonRaw:    res.SeasonRaw,
+		Episode:      res.Episode,
+		EpisodeRaw:   res.EpisodeRaw,
+		Point5:       res.Point5,
+		Version:      res.Version,
+		Collection:   res.Collection,
+		EpisodeStart: res.EpisodeStart,
+		EpisodeEnd:   res.EpisodeEnd,
+		Groups:       res.Groups,
+		Year:         res.Year,
+		ReleaseDate:  res.ReleaseDate,
+		Resolution:   res.Resolution,
+		Source:       res.Source,
+		VideoCodecs:  res.VideoCodecs,
+		AudioCodecs:  res.AudioCodecs,
+		Container:    res.Container,
+		SubLangs:     res.SubLangs,
+		SubType:      res.SubType,
+		Tags:         res.Tags,
 	}
+}
 
-	// 应用预处理替换补丁（[[patches.rewrite]]）
-	if p.rules.rewriter != nil {
-		s = p.rules.rewriter.Replace(s)
+func traceFromInternal(tr *resolver.Trace) *Trace {
+	out := &Trace{
+		Raw:          tr.Raw,
+		Cleaned:      tr.Cleaned,
+		AnchorTokIdx: tr.AnchorTokIdx,
+		Blocks:       make([]BlockTrace, len(tr.Blocks)),
 	}
-
-	// 剥离末尾视频扩展名
-	s, extContainer := p.stripExtension(s)
-	if extContainer != "" {
-		meta.Container = extContainer
+	for i, b := range tr.Blocks {
+		bt := BlockTrace{
+			Index:   b.Index,
+			Raw:     b.Raw,
+			Bracket: b.Bracket,
+			Role:    b.Role,
+			DotMode: b.DotMode,
+			Tokens:  make([]TokenTrace, len(b.Tokens)),
+		}
+		for j, tok := range b.Tokens {
+			bt.Tokens[j] = TokenTrace{
+				Index:      tok.Index,
+				Text:       tok.Text,
+				Kind:       tok.Kind,
+				Confidence: tok.Confidence,
+				Reason:     tok.Reason,
+				Protected:  tok.Protected,
+			}
+		}
+		out.Blocks[i] = bt
 	}
-
-	// Stage 1: 两级词法切分（Block + Token，尊重 patches.protect）
-	p.tokenize(s)
-
-	// Stage 2: Pass 1~4 确定性打标与上下文消歧
-	p.classify(s, meta)
-
-	// Stage 3: Pass 5 标题区间提取与多语言切分
-	p.extractTitle(s, meta)
-
-	// Stage 4: 应用字段覆盖补丁（[[patches.override]]）
-	if len(p.rules.overrides) > 0 {
-		p.applyOverrides(raw, meta)
-	}
-
-	if meta.Season == 0 {
-		meta.Season = 1
-	}
-	if meta.Version == 0 {
-		meta.Version = 1
-	}
-	if meta.Collection {
-		meta.Episode = 0
-	}
-
-	return meta
+	return out
 }

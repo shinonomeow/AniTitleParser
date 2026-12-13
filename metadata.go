@@ -1,6 +1,7 @@
 package anititleparser
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
 )
@@ -34,7 +35,7 @@ type Metadata struct {
 	VideoCodecs []string `json:"video_codecs,omitempty"` // 归一化视频编码（如 HEVC、10bit、AVC、AV1）
 	AudioCodecs []string `json:"audio_codecs,omitempty"` // 归一化音频编码（如 AAC、FLAC、OPUS）
 	Container   string   `json:"container,omitempty"`    // 容器格式（如 MP4、MKV）
-	SubLangs    []string `json:"sub_langs,omitempty"`    // 归一化字幕语言（按 简/繁/日/英 顺序）
+	SubLangs    []string `json:"sub_langs,omitempty"`    // 归一化字幕语言（按规则表顺序，默认 简/繁/日/英）
 	SubType     string   `json:"sub_type,omitempty"`     // 字幕类型（如 内封、外挂、内嵌、双语）
 	Tags        []string `json:"tags,omitempty"`         // 附加标签（如 OVA、END、Fin、无修版）
 }
@@ -85,6 +86,48 @@ func (m Metadata) String() string {
 	if len(m.SubLangs) > 0 {
 		b.WriteString(", Sub: ")
 		b.WriteString(m.Sub())
+	}
+	return b.String()
+}
+
+// Trace 记录一次解析的完整可观测诊断轨迹（通过 ParseWithTrace 获取）
+type Trace struct {
+	Raw          string       `json:"raw"`
+	Cleaned      string       `json:"cleaned"`
+	AnchorTokIdx int          `json:"anchor_tok_idx"`
+	Blocks       []BlockTrace `json:"blocks"`
+}
+
+// BlockTrace 记录单个结构块的解析诊断信息
+type BlockTrace struct {
+	Index   int          `json:"index"`
+	Raw     string       `json:"raw"`
+	Bracket string       `json:"bracket"`
+	Role    string       `json:"role"`
+	DotMode bool         `json:"dot_mode"`
+	Tokens  []TokenTrace `json:"tokens"`
+}
+
+// TokenTrace 记录单个词元的标注与置信度信息
+type TokenTrace struct {
+	Index      int    `json:"index"`
+	Text       string `json:"text"`
+	Kind       string `json:"kind"`
+	Confidence string `json:"confidence"`
+	Reason     string `json:"reason,omitempty"`
+	Protected  bool   `json:"protected,omitempty"`
+}
+
+// String 格式化输出可读的解析诊断轨迹
+func (t Trace) String() string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "Raw: %q\nCleaned: %q\nAnchorTokIdx: %d\n", t.Raw, t.Cleaned, t.AnchorTokIdx)
+	for _, blk := range t.Blocks {
+		fmt.Fprintf(&b, "  Block[%d] (%s, role=%s, dot=%v): %q\n", blk.Index, blk.Bracket, blk.Role, blk.DotMode, blk.Raw)
+		for _, tok := range blk.Tokens {
+			fmt.Fprintf(&b, "    Tok[%d] %q -> kind=%s conf=%s reason=%s protected=%v\n",
+				tok.Index, tok.Text, tok.Kind, tok.Confidence, tok.Reason, tok.Protected)
+		}
 	}
 	return b.String()
 }

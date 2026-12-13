@@ -6357,6 +6357,7 @@
       "episode_end": 4,
       "year": 2019,
       "resolution": "1080p",
+      "source": "Netflix",
       "video_codecs": [
         "HEVC",
         "10bit"

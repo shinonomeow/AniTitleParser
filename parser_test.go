@@ -3,6 +3,8 @@ package anititleparser
 import (
 	"fmt"
 	"reflect"
+	"strings"
+	"sync"
 	"testing"
 )
 
@@ -623,6 +625,68 @@ func TestEdgeCases(t *testing.T) {
 	if got := Parse("[LoliHouse 进击的巨人 - 01"); got.Title == "" {
 		t.Errorf("unclosed bracket unexpected: %+v", got)
 	}
+	// 多段连字符技术词（WEB-DL-1080p / HEVC-10bit-AAC）
+	mMulti := Parse("[LoliHouse] 葬送的芙莉莲 - 01 [WEB-DL-1080p HEVC-10bit-AAC]")
+	if mMulti.Source != "WEB-DL" || mMulti.Resolution != "1080p" ||
+		!reflect.DeepEqual(mMulti.VideoCodecs, []string{"HEVC", "10bit"}) ||
+		!reflect.DeepEqual(mMulti.AudioCodecs, []string{"AAC"}) {
+		t.Errorf("multi-hyphen tech unexpected: %+v", mMulti)
+	}
+	// 通用复合标签无需 replace 补丁即可解析 [TVB粤语] / [ViuTV粤语]
+	mTVB := Parse("[TVB粤语] 名侦探柯南 第十二话 [1080p]")
+	if mTVB.Source != "TVB" || mTVB.Episode != 12 || !reflect.DeepEqual(mTVB.Tags, []string{"粤语"}) {
+		t.Errorf("compound source+tag unexpected: %+v", mTVB)
+	}
+	// 连续多个修饰圆括号跨块双语标题
+	mParen := Parse("[LoliHouse] 某部新番(2024)(无修版) / Some Anime - 03 [1080p]")
+	if mParen.TitleZH != "某部新番" || mParen.TitleEN != "Some Anime" || mParen.Year != 2024 || mParen.Episode != 3 {
+		t.Errorf("multi-paren bilingual unexpected: %+v", mParen)
+	}
+	// AniBT 真实样本：逗号分隔编码 + 点号平台来源 + ADN/EN/Pre-Air
+	mGecko := Parse("[Gecko] 正能量企鹅 / Koupen-chan - S01E88 (コウペンちゃん; Koupen Chan) [ABEMA.WEB-DL 1080P AVC, AAC][C867FB54]")
+	if mGecko.Group() != "Gecko" || mGecko.Title != "正能量企鹅" || mGecko.TitleEN != "Koupen-chan" ||
+		mGecko.Season != 1 || mGecko.Episode != 88 || mGecko.Source != "ABEMA" || mGecko.Resolution != "1080p" ||
+		!reflect.DeepEqual(mGecko.VideoCodecs, []string{"AVC"}) || !reflect.DeepEqual(mGecko.AudioCodecs, []string{"AAC"}) {
+		t.Errorf("anibt gecko unexpected: %+v", mGecko)
+	}
+	mToons := Parse("[ToonsHub] 女友的朋友 / My Girlfriend's Friend - 10v2 [UNCENSORED ADN][1080P][EN][MKV]")
+	if mToons.Group() != "ToonsHub" || mToons.Episode != 10 || mToons.Version != 2 ||
+		mToons.Source != "ADN" || mToons.Container != "MKV" || mToons.Sub() != "英" {
+		t.Errorf("anibt toonshub unexpected: %+v", mToons)
+	}
+}
+
+func TestParseWithTrace(t *testing.T) {
+	meta, tr := ParseWithTrace("[LoliHouse] 2.5次元的诱惑 / 2.5-jigen no Ririsa - 01 [WebRip 1080p HEVC-10bit AAC][简繁内封字幕]")
+	if meta.Title != "2.5次元的诱惑" || meta.Episode != 1 {
+		t.Fatalf("unexpected meta: %+v", meta)
+	}
+	if tr == nil || len(tr.Blocks) == 0 || tr.AnchorTokIdx < 0 {
+		t.Fatalf("unexpected trace: %+v", tr)
+	}
+	dump := tr.String()
+	if !strings.Contains(dump, "known_group") || !strings.Contains(dump, "weak_ep_dash") {
+		t.Errorf("trace missing expected reasons:\n%s", dump)
+	}
+}
+
+func TestParserConcurrentSafety(t *testing.T) {
+	p := New()
+	var wg sync.WaitGroup
+	for g := 0; g < 8; g++ {
+		wg.Add(1)
+		go func(id int) {
+			defer wg.Done()
+			for i := 0; i < 100; i++ {
+				title := benchTitles[(id+i)%len(benchTitles)]
+				m := p.Parse(title)
+				if m.Title == "" {
+					t.Errorf("empty title for %q", title)
+				}
+			}
+		}(g)
+	}
+	wg.Wait()
 }
 
 func ExampleParse() {

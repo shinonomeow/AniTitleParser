@@ -1,5 +1,6 @@
 # AniTitleParser 默认规则与补丁配置
 # 用户可在自定义补丁目录中放置任意 *.toml 文件，按文件名字典序自动叠加合并。
+# 注意：严格校验模式，未知配置键将直接报错。
 
 # ============================================================
 # 1. 字幕组
@@ -40,7 +41,7 @@ aliases = { "1080i" = "1080p", "4k" = "2160p", "uhd" = "2160p", "8k" = "4320p" }
 # 片源介质 + 发行平台
 values = [
   "WEB-DL", "WebRip", "BDRip", "BDRemux", "BluRay", "JPBD", "DVDRip", "TVRip", "HDRip", "HDTV", "WEB", "BD",
-  "Baha", "B-Global", "Bilibili", "AT-X", "ABEMA", "HIDIVE", "ViuTV", "TVB", "CR", "TTFC", "Netflix", "NHK", "AMZN", "DSNP",
+  "Baha", "B-Global", "Bilibili", "AT-X", "ABEMA", "HIDIVE", "ViuTV", "TVB", "CR", "TTFC", "Netflix", "NHK", "AMZN", "DSNP", "ADN", "TVer",
 ]
 aliases = { webdl = "WEB-DL", "web-rip" = "WebRip", "bd-rip" = "BDRip", "blu-ray" = "BluRay", nf = "Netflix" }
 
@@ -57,23 +58,24 @@ aliases = { aacx2 = "AAC", aacx3 = "AAC", "aac2.0" = "AAC", "aac5.1" = "AAC", fl
 values = ["MP4", "MKV", "AVI", "RMVB", "WEBM", "TS"]
 
 [media.subtitle]
-langs   = { chs = "简", sc = "简", gb = "简", cht = "繁", tc = "繁", big5 = "繁", jp = "日", jpn = "日", jap = "日", eng = "英", "简" = "简", "簡" = "简", "繁" = "繁", "日" = "日", "英" = "英" }
-expand  = { gbjp = ["简", "日"], chsjp = ["简", "日"], chtjp = ["繁", "日"], big5jp = ["繁", "日"] }
-types   = ["ASS", "SRT", "PGS", "外挂", "内封", "内嵌", "硬字幕", "软字幕", "双语", "三语", "多语"]
-aliases = { assx2 = "ASS", assx3 = "ASS", srtx2 = "SRT", srtx3 = "SRT", pgsx2 = "PGS", "外掛" = "外挂", "內封" = "内封", "內嵌" = "内嵌", "軟字幕" = "软字幕", "雙語" = "双语", "三語" = "三语", "多語" = "多语", "双字" = "双语", "雙字" = "双语" }
-fillers = ["字幕", "中文", "中", "文", "体", "體", "语", "語", "字"]
+langs      = { chs = "简", sc = "简", gb = "简", cht = "繁", tc = "繁", big5 = "繁", jp = "日", jpn = "日", jap = "日", en = "英", eng = "英", "简" = "简", "簡" = "简", "繁" = "繁", "日" = "日", "英" = "英" }
+expand     = { gbjp = ["简", "日"], chsjp = ["简", "日"], chtjp = ["繁", "日"], big5jp = ["繁", "日"] }
+types      = ["ASS", "SRT", "PGS", "外挂", "内封", "内嵌", "硬字幕", "软字幕", "双语", "三语", "多语"]
+aliases    = { assx2 = "ASS", assx3 = "ASS", srtx2 = "SRT", srtx3 = "SRT", pgsx2 = "PGS", "外掛" = "外挂", "內封" = "内封", "內嵌" = "内嵌", "軟字幕" = "软字幕", "雙語" = "双语", "三語" = "三语", "多語" = "多语", "双字" = "双语", "雙字" = "双语" }
+fillers    = ["字幕", "中文", "中", "文", "体", "體", "语", "語", "字"]
+lang_order = ["简", "繁", "日", "英"]
 
 # ============================================================
 # 3. 标签、噪声与严格上下文词表
 # ============================================================
 [tag]
 values = [
-  "OVA", "OAD", "SP", "Remux", "HD", "END", "Fin", "生",
+  "OVA", "OAD", "SP", "Remux", "HD", "END", "Fin", "生", "Pre-Air",
   "全遮版", "修正版", "无修版", "完全无修版", "无修正", "数码修复版", "日配版",
   "特典映像", "特典", "外传", "剧场版", "Movie",
   "无字幕", "无中文", "多国字幕", "粤语", "粤日双语",
 ]
-aliases = { uncensored = "无修版", "無修版" = "无修版", "外傳" = "外传", "劇場版" = "剧场版", "無字幕" = "无字幕", yue = "粤语", "multiple subtitle" = "多国字幕", "multi-sub" = "多国字幕", "multi sub" = "多国字幕" }
+aliases = { uncensored = "无修版", "無修版" = "无修版", "外傳" = "外传", "劇場版" = "剧场版", "無字幕" = "无字幕", yue = "粤语", "multiple subtitle" = "多国字幕", "multi-sub" = "多国字幕", "multi sub" = "多国字幕", "m-sub" = "多国字幕" }
 
 [noise]
 exact    = ["搬运", "搬運", "整理搬运", "合集", "港澳台地区", "国漫", "國漫", "新番", "完结", "完結", "veryslow", "japanese dub", "dual audio", "live cut", "donghua", "pack"]
@@ -83,45 +85,9 @@ contains = ["招人", "复制磁连", "复制磁链", "複製磁連", "网盘", 
 # 易与番名冲突的短缩写或前缀词：仅在括号内或集数/技术锚点之后生效
 [context]
 strict = [
-  "uhd", "web", "bd", "cr", "ttfc", "tvb", "nf", "nhk", "amzn", "dsnp",
+  "uhd", "web", "bd", "cr", "ttfc", "tvb", "nf", "nhk", "amzn", "dsnp", "adn", "tver",
   "hdr", "thd", "dts", "mp3", "avi", "ts",
-  "sc", "gb", "tc", "jp", "eng", "简", "簡", "繁", "日", "英", "ass", "srt", "pgs",
+  "sc", "gb", "tc", "jp", "en", "eng", "简", "簡", "繁", "日", "英", "ass", "srt", "pgs",
   "sp", "hd", "end", "fin", "生", "特典", "外传", "外傳", "剧场版", "劇場版", "movie", "yue", "粤语", "粤日双语",
   "donghua", "pack",
 ]
-
-# ============================================================
-# 4. 补丁区（日常维护最常修改，仅 3 种声明式原语）
-# ============================================================
-[patch]
-# 原子保护短语：分词与双语切分时视为不可拆分的整体
-keep = [
-  "用【循环利息】强制收回借出的魔力",
-  "魔法★探险家",
-  "Magical★Explorer",
-  "魔法少女育成计划 restart",
-  "BanG Dream!",
-]
-
-# 预处理字面替换：将极少数非标写法提前规整为标准格式
-[[patch.replace]]
-from = "[TVB粤语]"
-to   = "[TVB][粤语]"
-
-[[patch.replace]]
-from = "[ViuTV粤语]"
-to   = "[ViuTV][粤语]"
-
-[[patch.replace]]
-from = "⯎"
-to   = "/"
-
-[[patch.replace]]
-from = "❘"
-to   = "|"
-
-# 字段覆盖兜底示例（可在用户补丁目录的新 .toml 文件中按需添加）：
-# [[patch.override]]
-# when     = ["某个奇葩标题关键字"]
-# title_zh = "规范中文番名"
-# season   = 2

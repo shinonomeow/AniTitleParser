@@ -103,4 +103,13 @@ func TestLoadRulesDirErrors(t *testing.T) {
 	if _, err := LoadRulesDir(dir); err == nil {
 		t.Error("expected error for invalid toml syntax")
 	}
+
+	// 严格模式：未知 TOML 键名必须直接报错
+	dirUnknown := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dirUnknown, "typo.toml"), []byte("[group]\nvaluez = [\"Oops\"]\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := LoadRulesDir(dirUnknown); err == nil {
+		t.Error("expected error for unknown toml key")
+	}
 }

@@ -1,24 +1,24 @@
 # AniTitleParser
 
-零正则的本地动漫标题结构化解析 Go 库。采用 **两级词法切分（Block + Token）+ TOML 规则与补丁驱动 + 手写数字状态机 + 区间定位** 实现全字段解析与多语言标题识别。
+零正则的本地动漫标题结构化解析 Go 库。采用 **预处理规整 → Document IR 词法切分 → 无副作用候选标注 → 区域上下文消歧（Zoning）→ 置信度裁决** 分层流水线架构，内置 TOML 默认规则并支持严格校验的补丁叠加。
 
-## 项目结构
+## 项目架构
 
 ```text
 .
-├── rules.toml       # 内置默认规则与补丁（//go:embed 编译进二进制，开箱即用）
-├── rules.go         # TOML 规则加载、目录叠加合并与只读编译
-├── metadata.go      # 解析结果结构体 Metadata
-├── parser.go        # 对外公开 API（Parse / New / NewWithRules / NewWithPatchDir）
-├── tokenizer.go     # 两级词法切分（括号块 + 词元 + protect 原子保护）
-├── classify.go      # Pass 1~4 主流程编排
-├── match_ep.go      # 季/集/合集/半集/版本状态机
-├── match_meta.go    # 分辨率/日期/大小/CRC/中文复合字幕扫描
-├── title.go         # 标题区间定位、多语言切分与 override 补丁
-├── text.go          # 字符脚本判断与零分配 ASCII 辅助函数
-├── parser_test.go   # 主测试集与基准测试
-├── mikan_test.go    # Mikan RSS 299 条真实样本回归与基准
-├── rules_test.go    # 用户补丁目录加载与叠加测试
+├── rules.toml                # 内置默认规则与补丁（//go:embed 编译进二进制，开箱即用）
+├── rules.go                  # 公开规则加载 API（DefaultRules / LoadRulesDir / LoadRulesFiles / LoadRulesReader）
+├── metadata.go               # 公开结果结构体 Metadata 与诊断轨迹 Trace
+├── parser.go                 # 公开解析 API（Parse / ParseWithTrace / New / NewWithRules / NewWithPatchDir）
+├── internal/
+│   ├── ruleset/              # 规则层：TOML Schema、严格校验解码、叠加合并、只读编译与零分配查表
+│   ├── lexer/                # 词法与 IR 层：文本规整、统一符号表、Block/Token IR 与字符脚本预计算
+│   ├── annotator/            # 标注层：Noise / Group / Media / Episode 独立标注器（只发射带置信度候选）
+│   ├── resolver/             # 消歧与归约层：Zoning 锚点消歧、置信度裁决、多语言标题提取、Override 与 Trace
+│   └── pipeline/             # 编排层：串联解析流水线并通过 sync.Pool 复用执行上下文（无状态并发安全）
+├── parser_test.go            # 单元测试、并发竞态测试、Trace 测试与基准测试
+├── mikan_test.go             # Mikan RSS 299 条真实样本回归与基准
+├── rules_test.go             # 用户补丁目录加载、叠加与严格校验测试
 └── testdata/
     └── mikan_rss_cases.json
 ```
@@ -31,7 +31,7 @@ go get github.com/shinonomeow/AniTitleParser
 
 ## 使用方式
 
-### 1. 直接使用内置默认规则（并发安全）
+### 1. 直接使用内置默认规则（并发安全，内部池化复用）
 
 ```go
 package main
@@ -49,26 +49,20 @@ func main() {
 }
 ```
 
-### 2. 指定用户补丁目录（自动按文件名顺序叠加所有 `*.toml`）
+### 2. 指定用户补丁目录（按文件名顺序叠加所有 `*.toml`，严格校验未知键）
 
-将任意数量的 `.toml` 文件放到指定目录（例如 `./patches/01_groups.toml`、`./patches/02_anime.toml`），用户可随时增删改，无需改动 Go 代码：
+`Parser` 实例本身无状态且完全并发安全，可直接跨多协程共享：
 
 ```go
-// 单协程复用
 p, err := anititleparser.NewWithPatchDir("./patches")
 if err != nil {
 	panic(err)
 }
 meta := p.Parse(rawTitle)
 
-// 多协程共享同一份只读 Rules
-rules, err := anititleparser.LoadRulesDir("./patches")
-if err != nil {
-	panic(err)
-}
-// 每个协程使用各自的 Parser 实例，共享 rules
-pWorker := anititleparser.NewWithRules(rules)
-_ = pWorker.Parse(rawTitle)
+// 需要排查解析过程时，使用 ParseWithTrace 输出完整 Block/Token 标注轨迹
+meta, trace := p.ParseWithTrace(rawTitle)
+fmt.Println(trace.String())
 ```
 
 ### 用户补丁文件示例（`./patches/custom.toml`）
