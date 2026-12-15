@@ -9,11 +9,10 @@ import (
 // Metadata 存储动漫标题结构化解析结果
 type Metadata struct {
 	// 标题信息
-	Title        string `json:"title"`                   // 主标题（按 TitleZH > TitleJP > TitleEN 选取）
-	TitleZH      string `json:"title_zh,omitempty"`      // 中文标题
-	TitleJP      string `json:"title_jp,omitempty"`      // 日文标题
-	TitleEN      string `json:"title_en,omitempty"`      // 英文/罗马音标题
-	EpisodeTitle string `json:"episode_title,omitempty"` // 单集副标题
+	Title   string `json:"title"`              // 主标题（按 TitleZH > TitleJP > TitleEN 选取）
+	TitleZH string `json:"title_zh,omitempty"` // 中文标题
+	TitleJP string `json:"title_jp,omitempty"` // 日文标题
+	TitleEN string `json:"title_en,omitempty"` // 英文/罗马音标题
 
 	// 季度与剧集
 	Season       int    `json:"season"`                  // 季数，默认 1
@@ -115,7 +114,6 @@ type TokenTrace struct {
 	Kind       string `json:"kind"`
 	Confidence string `json:"confidence"`
 	Reason     string `json:"reason,omitempty"`
-	Protected  bool   `json:"protected,omitempty"`
 }
 
 // String 格式化输出可读的解析诊断轨迹
@@ -125,8 +123,8 @@ func (t Trace) String() string {
 	for _, blk := range t.Blocks {
 		fmt.Fprintf(&b, "  Block[%d] (%s, role=%s, dot=%v): %q\n", blk.Index, blk.Bracket, blk.Role, blk.DotMode, blk.Raw)
 		for _, tok := range blk.Tokens {
-			fmt.Fprintf(&b, "    Tok[%d] %q -> kind=%s conf=%s reason=%s protected=%v\n",
-				tok.Index, tok.Text, tok.Kind, tok.Confidence, tok.Reason, tok.Protected)
+			fmt.Fprintf(&b, "    Tok[%d] %q -> kind=%s conf=%s reason=%s\n",
+				tok.Index, tok.Text, tok.Kind, tok.Confidence, tok.Reason)
 		}
 	}
 	return b.String()

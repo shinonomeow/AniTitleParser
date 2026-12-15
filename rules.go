@@ -1,64 +1,103 @@
 package anititleparser
 
 import (
-	_ "embed"
+	"embed"
 	"io"
-	"sync"
+	"io/fs"
+	"sort"
 
 	"github.com/shinonomeow/AniTitleParser/internal/ruleset"
 )
 
-//go:embed rules.toml
-var defaultRulesTOML string
+// 内置规则（编译进二进制）：rules/ 下全部 *.toml，按文件名字典序加载
+//
+//go:embed rules/*.toml
+var builtinRules embed.FS
 
-// Rules 是编译后的只读规则集（并发安全，可跨协程共享）
-type Rules struct {
-	compiled *ruleset.Compiled
+// Option 配置解析器使用的规则
+type Option func(*options) error
+
+type options struct {
+	noDefaults bool
+	sources    []ruleset.Source
 }
 
-var (
-	defaultRulesOnce sync.Once
-	defaultRulesInst *Rules
-)
+// WithoutDefaults 不加载内置规则，完全使用用户规则
+func WithoutDefaults() Option {
+	return func(o *options) error {
+		o.noDefaults = true
+		return nil
+	}
+}
 
-// DefaultRules 返回内置默认规则集（单例，并发安全）
-func DefaultRules() *Rules {
-	defaultRulesOnce.Do(func() {
-		compiled, err := ruleset.CompileDefault(defaultRulesTOML)
+// WithRulesDir 递归加载目录下全部 *.toml（按路径字典序，后加载的优先）
+func WithRulesDir(dir string) Option {
+	return func(o *options) error {
+		srcs, err := ruleset.ReadDir(dir)
 		if err != nil {
-			panic("AniTitleParser: invalid embedded rules.toml: " + err.Error())
+			return err
 		}
-		defaultRulesInst = &Rules{compiled: compiled}
-	})
-	return defaultRulesInst
+		o.sources = append(o.sources, srcs...)
+		return nil
+	}
 }
 
-// LoadRulesDir 加载内置默认规则，并按文件名字典序叠加读取 dir 目录下的所有 *.toml 补丁文件。
-// 若任意 TOML 文件包含语法错误或未知键名，将直接返回错误。
-func LoadRulesDir(dir string) (*Rules, error) {
-	compiled, err := ruleset.LoadDir(defaultRulesTOML, dir)
+// WithRulesFile 按顺序加载指定规则文件
+func WithRulesFile(paths ...string) Option {
+	return func(o *options) error {
+		srcs, err := ruleset.ReadFiles(paths...)
+		if err != nil {
+			return err
+		}
+		o.sources = append(o.sources, srcs...)
+		return nil
+	}
+}
+
+// WithRulesReader 从流中加载规则，name 用于报错定位
+func WithRulesReader(name string, r io.Reader) Option {
+	return func(o *options) error {
+		data, err := io.ReadAll(r)
+		if err != nil {
+			return err
+		}
+		o.sources = append(o.sources, ruleset.Source{Name: name, Data: string(data)})
+		return nil
+	}
+}
+
+func buildRuleset(opts []Option) (*ruleset.Ruleset, error) {
+	var o options
+	for _, opt := range opts {
+		if err := opt(&o); err != nil {
+			return nil, err
+		}
+	}
+	var sources []ruleset.Source
+	if !o.noDefaults {
+		sources = builtinSources()
+	}
+	sources = append(sources, o.sources...)
+	cfg, err := ruleset.Load(sources)
 	if err != nil {
 		return nil, err
 	}
-	return &Rules{compiled: compiled}, nil
+	return ruleset.New(cfg)
 }
 
-// LoadRulesFiles 加载内置默认规则，并按顺序叠加读取指定的 TOML 补丁文件。
-// 若任意 TOML 文件包含语法错误或未知键名，将直接返回错误。
-func LoadRulesFiles(paths ...string) (*Rules, error) {
-	compiled, err := ruleset.LoadFiles(defaultRulesTOML, paths...)
+func builtinSources() []ruleset.Source {
+	names, err := fs.Glob(builtinRules, "rules/*.toml")
 	if err != nil {
-		return nil, err
+		panic("AniTitleParser: " + err.Error())
 	}
-	return &Rules{compiled: compiled}, nil
-}
-
-// LoadRulesReader 加载内置默认规则，并叠加读取单个 TOML 流。
-// 若流中包含语法错误或未知键名，将直接返回错误。
-func LoadRulesReader(r io.Reader) (*Rules, error) {
-	compiled, err := ruleset.LoadReader(defaultRulesTOML, r)
-	if err != nil {
-		return nil, err
+	sort.Strings(names)
+	out := make([]ruleset.Source, 0, len(names))
+	for _, n := range names {
+		data, err := builtinRules.ReadFile(n)
+		if err != nil {
+			panic("AniTitleParser: " + err.Error())
+		}
+		out = append(out, ruleset.Source{Name: "builtin:" + n, Data: string(data)})
 	}
-	return &Rules{compiled: compiled}, nil
+	return out
 }

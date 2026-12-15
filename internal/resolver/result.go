@@ -9,11 +9,10 @@ import (
 
 // Result 是解析流水线的内部完整输出结果
 type Result struct {
-	Title        string
-	TitleZH      string
-	TitleJP      string
-	TitleEN      string
-	EpisodeTitle string
+	Title   string
+	TitleZH string
+	TitleJP string
+	TitleEN string
 
 	Season       int
 	SeasonRaw    string
@@ -55,7 +54,6 @@ type TokenTrace struct {
 	Kind       string
 	Confidence string
 	Reason     string
-	Protected  bool
 }
 
 // Trace 记录一次解析的完整可观测诊断轨迹
@@ -91,7 +89,6 @@ func BuildTrace(doc *lexer.Document, anchorTokIdx int) Trace {
 				Kind:       tok.Kind.String(),
 				Confidence: tok.Confidence.String(),
 				Reason:     tok.Reason,
-				Protected:  tok.Protected,
 			})
 		}
 		tr.Blocks[bi] = bt
@@ -106,8 +103,8 @@ func (t Trace) String() string {
 	for _, blk := range t.Blocks {
 		fmt.Fprintf(&b, "  Block[%d] (%s, role=%s, dot=%v): %q\n", blk.Index, blk.Bracket, blk.Role, blk.DotMode, blk.Raw)
 		for _, tok := range blk.Tokens {
-			fmt.Fprintf(&b, "    Tok[%d] %q -> kind=%s conf=%s reason=%s protected=%v\n",
-				tok.Index, tok.Text, tok.Kind, tok.Confidence, tok.Reason, tok.Protected)
+			fmt.Fprintf(&b, "    Tok[%d] %q -> kind=%s conf=%s reason=%s\n",
+				tok.Index, tok.Text, tok.Kind, tok.Confidence, tok.Reason)
 		}
 	}
 	return b.String()

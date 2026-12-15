@@ -1,0 +1,26 @@
+# 已知字幕组：只写 name 时仅用于识别字幕组。
+# 需要自定义规则（集数规则 / 分隔符）的字幕组写在 group_profiles.toml。
+
+group = [
+  { name = "LoliHouse" }, { name = "SweetSub" }, { name = "GM-Team" }, { name = "Prejudice-Studio" },
+  { name = "Erai-raws" }, { name = "ToonsHub" }, { name = "樱桃花字幕组" }, { name = "星塔汉化组" },
+  { name = "咪路fans制作组" }, { name = "Geoko" }, { name = "喵萌奶茶屋" },
+  { name = "ANi" }, { name = "Pre-S" },
+  { name = "H-Enc" }, { name = "TOC" }, { name = "Billion Meta Lab" }, { name = "Lilith-Raws" },
+  { name = "DBD-Raws" }, { name = "DBD" }, { name = "NEO·QSW" }, { name = "SBSUB" },
+  { name = "MagicStar" }, { name = "7³ACG" }, { name = "KitaujiSub" }, { name = "Doomdos" },
+  { name = "VCB-Studio" }, { name = "SubsPlease" },
+  { name = "Nix-Raws" }, { name = "Skymoon-Raws" }, { name = "NEST" },
+  { name = "SFSub" }, { name = "APTX4869" },
+  { name = "神椿观测站" }, { name = "极影字幕社" }, { name = "百冬练习组" }, { name = "猎户手抄部" },
+  { name = "猎户压制部" }, { name = "喵萌Production" }, { name = "萌樱字幕组" },
+  { name = "三明治摆烂组" }, { name = "绿茶字幕组" }, { name = "梦蓝字幕组" }, { name = "幻樱字幕组" },
+  { name = "织梦字幕组" }, { name = "北宇治字组" }, { name = "北宇治字幕组" }, { name = "霜庭云花Sub" },
+  { name = "氢气烤肉架" }, { name = "豌豆字幕组" }, { name = "豌豆" }, { name = "风之圣殿字幕组" },
+  { name = "黒ネズミたち" }, { name = "桜都字幕组" }, { name = "漫猫字幕组" }, { name = "猫恋汉化组" },
+  { name = "黑白字幕组" }, { name = "沸班亚马制作组" }, { name = "星空字幕组" }, { name = "光雨字幕组" },
+  { name = "动漫国字幕组" }, { name = "动漫国" }, { name = "千夏字幕组" },
+  { name = "SW字幕组" }, { name = "澄空学园" }, { name = "华盟字幕社" }, { name = "诸神字幕组" },
+  { name = "雪飘工作室" }, { name = "❀拨雪寻春❀" }, { name = "夜莺家族" }, { name = "YYQ字幕组" },
+  { name = "丸子家族" }, { name = "六四位元字幕组" },
+]

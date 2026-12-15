@@ -1,99 +1,58 @@
 package pipeline
 
 import (
-	"sync"
-
 	"github.com/shinonomeow/AniTitleParser/internal/annotator"
 	"github.com/shinonomeow/AniTitleParser/internal/lexer"
 	"github.com/shinonomeow/AniTitleParser/internal/resolver"
 	"github.com/shinonomeow/AniTitleParser/internal/ruleset"
 )
 
-type workspace struct {
-	doc *lexer.Document
-	bag *annotator.CandidateBag
-}
-
-// Engine 是无状态、并发安全的解析流水线引擎，通过 sync.Pool 复用单次解析的工作区
+// Engine 串联整个解析流程。Engine 本身只读，可并发使用。
 type Engine struct {
-	rules      *ruleset.Compiled
+	rules      *ruleset.Ruleset
 	annotators []annotator.Annotator
-	pool       sync.Pool
 }
 
-// New 创建绑定指定编译规则集的 Engine
-func New(rules *ruleset.Compiled) *Engine {
-	return &Engine{
-		rules:      rules,
-		annotators: annotator.DefaultPipeline(),
-		pool: sync.Pool{
-			New: func() any {
-				return &workspace{
-					doc: lexer.NewDocument(),
-					bag: annotator.NewCandidateBag(),
-				}
-			},
-		},
-	}
+// New 创建绑定指定规则集的 Engine
+func New(rules *ruleset.Ruleset) *Engine {
+	return &Engine{rules: rules, annotators: annotator.DefaultPipeline()}
 }
 
-// Parse 执行完整解析并返回结构化结果（无 Trace 开销）
+// Parse 解析一条标题
 func (e *Engine) Parse(raw string) resolver.Result {
-	res, _ := e.run(raw, false)
+	res, _ := e.ParseWithTrace(raw)
 	return res
 }
 
-// ParseWithTrace 执行完整解析并返回诊断 Trace
+// ParseWithTrace 解析一条标题，并返回每个块、每个词元的标注过程
 func (e *Engine) ParseWithTrace(raw string) (resolver.Result, resolver.Trace) {
-	return e.run(raw, true)
-}
-
-func (e *Engine) run(raw string, withTrace bool) (resolver.Result, resolver.Trace) {
-	var res resolver.Result
-
-	// Stage 0: 预处理与规整
+	res := resolver.Result{Season: 1, Version: 1}
 	s := lexer.CleanInput(raw)
 	if s == "" {
-		res.Season = 1
-		res.Version = 1
-		if withTrace {
-			return res, resolver.Trace{Raw: raw, Cleaned: "", AnchorTokIdx: -1}
-		}
-		return res, resolver.Trace{}
+		return res, resolver.Trace{Raw: raw, AnchorTokIdx: -1}
 	}
+	res.Season, res.Version = 0, 0
 
-	if rw := e.rules.Rewriter(); rw != nil {
-		s = rw.Replace(s)
-	}
+	// 1. 选择规则：通用层 + 命中的字幕组规则
+	rules := e.rules.Select(s)
+	s, res.Container = lexer.StripExtension(s, rules)
 
-	s, extContainer := lexer.StripExtension(s, e.rules)
-	if extContainer != "" {
-		res.Container = extContainer
-	}
+	// 2. 切分为块与词元
+	doc := lexer.NewDocument(raw, s)
+	lexer.Tokenize(doc, s, rules)
 
-	ws := e.pool.Get().(*workspace)
-	defer e.pool.Put(ws)
-
-	ws.doc.Reset(raw, s, withTrace)
-	ws.bag.Reset()
-
-	// Stage 1: 两级词法切分与脚本预计算
-	lexer.Tokenize(ws.doc, s, e.rules)
-
-	// Stage 2: 独立语义标注器（仅发射带置信度候选）
+	// 3. 各标注器给词元打标签、产出候选
+	bag := &annotator.CandidateBag{}
 	for _, ann := range e.annotators {
-		ann.Annotate(ws.doc, e.rules, ws.bag)
+		ann.Annotate(doc, rules, bag)
 	}
 
-	// Stage 3: 主锚点定位与上下文弱特征消歧
-	anchorIdx, epTitle := resolver.Disambiguate(ws.doc, e.rules, ws.bag)
+	// 4. 消歧：定位主锚点、激活 tagged 词、推断弱集数
+	anchor := resolver.Disambiguate(doc, bag)
 
-	// Stage 4: 置信度裁决与标题区间提取
-	resolver.Select(e.rules, ws.bag, epTitle, &res)
-	resolver.ExtractTitle(ws.doc, &res)
-
-	// Stage 5: 字段覆盖补丁与默认值收尾
-	resolver.ApplyOverrides(raw, e.rules, &res)
+	// 5. 从候选中选出各字段，提取标题
+	resolver.Select(rules, bag, &res)
+	resolver.ExtractTitle(doc, rules, &res)
 
 	if res.Season == 0 {
 		res.Season = 1
@@ -104,10 +63,5 @@ func (e *Engine) run(raw string, withTrace bool) (resolver.Result, resolver.Trac
 	if res.Collection {
 		res.Episode = 0
 	}
-
-	var trace resolver.Trace
-	if withTrace {
-		trace = resolver.BuildTrace(ws.doc, anchorIdx)
-	}
-	return res, trace
+	return res, resolver.BuildTrace(doc, anchor)
 }

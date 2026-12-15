@@ -65,13 +65,11 @@ type DelimKind uint8
 const (
 	DelimNone  DelimKind = iota
 	DelimSpace           // 空格 / 全角空格 / 制表符
-	DelimSlash           // / 或 ／ 或 ⯎
-	DelimPipe            // | 或 ｜ 或 ❘ 或 ★
+	DelimSep             // 规则中的分隔符（/ | 等），同时切分标题语种段落
 	DelimUnder           // _
 	DelimDash            // 独立 -
-	DelimPlus            // +
-	DelimAmp             // &
 	DelimTilde           // ~
+	DelimOther           // + & 以及点分隔风格中的点
 )
 
 // Confidence 表示标注与候选的置信度等级
@@ -103,15 +101,14 @@ func (c Confidence) String() string {
 
 // Block 表示一级结构块（括号块或括号外裸文本）
 type Block struct {
-	Raw       string
-	Start     int
-	End       int
-	Bracket   BracketKind
-	FullWidth bool // 是否为全角括号（【】 / （））
-	DotMode   bool // 是否为英文 BT 点分隔风格
-	TokStart  int
-	TokEnd    int
-	Role      BlockRole
+	Raw      string
+	Start    int
+	End      int
+	Bracket  BracketKind
+	DotMode  bool // 是否为英文 BT 点分隔风格
+	TokStart int
+	TokEnd   int
+	Role     BlockRole
 }
 
 // Enclosed 返回该块是否被括号包裹
@@ -132,46 +129,23 @@ type Token struct {
 	BlockIdx   int
 	DelimPrev  DelimKind
 	MultiSpace bool
-	Protected  bool
 	Script     ScriptInfo
 	Kind       ruleset.TokenKind
 	Confidence Confidence
-	Reason     string // 仅在 Trace 模式或调试时有意义
+	Reason     string // 由哪条规则 / 哪一步打上的标签，用于 Trace
 }
 
-// ByteSpan 表示受保护短语的字节区间
-type ByteSpan struct {
-	Start int
-	End   int
-}
-
-// Document 是单次解析的词法与标注中间表示（IR），通过 sync.Pool 复用
+// Document 是一次解析的中间表示：原文、切分出的块与词元，以及各阶段写入的标注
 type Document struct {
-	Raw       string
-	Cleaned   string
-	Blocks    []Block
-	Tokens    []Token
-	ProtSpans []ByteSpan
-	TraceOn   bool
+	Raw     string
+	Cleaned string
+	Blocks  []Block
+	Tokens  []Token
 }
 
-// NewDocument 创建带预分配容量的 Document
-func NewDocument() *Document {
-	return &Document{
-		Blocks:    make([]Block, 0, 16),
-		Tokens:    make([]Token, 0, 48),
-		ProtSpans: make([]ByteSpan, 0, 4),
-	}
-}
-
-// Reset 重置 Document 以供下次解析复用底层切片
-func (d *Document) Reset(raw, cleaned string, traceOn bool) {
-	d.Raw = raw
-	d.Cleaned = cleaned
-	d.Blocks = d.Blocks[:0]
-	d.Tokens = d.Tokens[:0]
-	d.ProtSpans = d.ProtSpans[:0]
-	d.TraceOn = traceOn
+// NewDocument 创建空的 Document
+func NewDocument(raw, cleaned string) *Document {
+	return &Document{Raw: raw, Cleaned: cleaned}
 }
 
 // SetToken 标注单个词元的语义类型、置信度与原因
@@ -179,9 +153,7 @@ func (d *Document) SetToken(ti int, kind ruleset.TokenKind, conf Confidence, rea
 	tok := &d.Tokens[ti]
 	tok.Kind = kind
 	tok.Confidence = conf
-	if d.TraceOn {
-		tok.Reason = reason
-	}
+	tok.Reason = reason
 }
 
 // MarkBlock 将整个块标记为指定角色与词元类型
@@ -216,19 +188,4 @@ func (d *Document) BlockAllKnown(bi int) bool {
 		}
 	}
 	return true
-}
-
-// BlockIsPureTitleOrSeason 判断块是否仅包含未知词元与季号词元（且至少含一个未知词元）
-func (d *Document) BlockIsPureTitleOrSeason(bi int) bool {
-	b := &d.Blocks[bi]
-	hasUnk := false
-	for ti := b.TokStart; ti < b.TokEnd; ti++ {
-		k := d.Tokens[ti].Kind
-		if k == ruleset.KindUnknown {
-			hasUnk = true
-		} else if k != ruleset.KindSeason {
-			return false
-		}
-	}
-	return hasUnk
 }

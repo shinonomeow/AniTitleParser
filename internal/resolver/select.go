@@ -7,10 +7,7 @@ import (
 )
 
 // Select 按置信度与位置优先级裁决 CandidateBag，填充结构化 Result
-func Select(rules *ruleset.Compiled, bag *annotator.CandidateBag, epTitle string, res *Result) {
-	if epTitle != "" {
-		res.EpisodeTitle = epTitle
-	}
+func Select(rules *ruleset.Compiled, bag *annotator.CandidateBag, res *Result) {
 
 	// 1. 字幕组（优先采用高置信度候选；多个同级已知组可累加去重）
 	if len(bag.Groups) > 0 {

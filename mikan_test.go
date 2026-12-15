@@ -31,7 +31,7 @@ func loadMikanCases(t testing.TB) []mikanCase {
 // TestParseMikanRSS 对来自 mikanani.me/RSS/Classic（3 页共 299 条去重真实标题）做全字段回归测试
 func TestParseMikanRSS(t *testing.T) {
 	cases := loadMikanCases(t)
-	p := New()
+	p := mustNew(t)
 
 	for i, tc := range cases {
 		got := p.Parse(tc.Raw)
@@ -216,7 +216,7 @@ func TestMikanTrickyCases(t *testing.T) {
 		},
 	}
 
-	p := New()
+	p := mustNew(t)
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got := p.Parse(tt.raw)
@@ -231,9 +231,6 @@ func TestMikanTrickyCases(t *testing.T) {
 			}
 			if tt.wantTitleEN != "" && got.TitleEN != tt.wantTitleEN {
 				t.Errorf("TitleEN = %q, want %q", got.TitleEN, tt.wantTitleEN)
-			}
-			if tt.wantEpTitle != "" && got.EpisodeTitle != tt.wantEpTitle {
-				t.Errorf("EpisodeTitle = %q, want %q", got.EpisodeTitle, tt.wantEpTitle)
 			}
 			if got.Season != tt.wantSeason {
 				t.Errorf("Season = %d, want %d", got.Season, tt.wantSeason)
@@ -256,7 +253,7 @@ func TestMikanTrickyCases(t *testing.T) {
 
 func BenchmarkParseMikanRSS(b *testing.B) {
 	cases := loadMikanCases(b)
-	p := New()
+	p := mustNew(b)
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
 		_ = p.Parse(cases[i%len(cases)].Raw)

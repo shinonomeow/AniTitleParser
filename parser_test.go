@@ -538,7 +538,7 @@ func TestParse(t *testing.T) {
 		},
 	}
 
-	reusable := New()
+	reusable := mustNew(t)
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -561,9 +561,6 @@ func TestParse(t *testing.T) {
 			}
 			if tt.wantTitleEN != "" && info.TitleEN != tt.wantTitleEN {
 				t.Errorf("TitleEN = %q, want %q", info.TitleEN, tt.wantTitleEN)
-			}
-			if tt.wantEpTitle != "" && info.EpisodeTitle != tt.wantEpTitle {
-				t.Errorf("EpisodeTitle = %q, want %q", info.EpisodeTitle, tt.wantEpTitle)
 			}
 			if tt.wantRes != "" && info.Resolution != tt.wantRes {
 				t.Errorf("Resolution = %q, want %q", info.Resolution, tt.wantRes)
@@ -671,7 +668,7 @@ func TestParseWithTrace(t *testing.T) {
 }
 
 func TestParserConcurrentSafety(t *testing.T) {
-	p := New()
+	p := mustNew(t)
 	var wg sync.WaitGroup
 	for g := 0; g < 8; g++ {
 		wg.Add(1)
@@ -705,7 +702,7 @@ var benchTitles = []string{
 }
 
 func BenchmarkParse(b *testing.B) {
-	p := New()
+	p := mustNew(b)
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
 		_ = p.Parse(benchTitles[i%len(benchTitles)])

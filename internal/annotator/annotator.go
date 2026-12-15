@@ -74,7 +74,7 @@ type ContextualEntry struct {
 	Entry    ruleset.DictEntry
 }
 
-// CandidateBag 收集所有标注器产出的候选，通过 sync.Pool 复用
+// CandidateBag 收集所有标注器产出的候选
 type CandidateBag struct {
 	Groups      []GroupCandidate
 	Seasons     []SeasonCandidate
@@ -85,42 +85,18 @@ type CandidateBag struct {
 	Contextual  []ContextualEntry
 }
 
-// NewCandidateBag 创建预分配容量的 CandidateBag
-func NewCandidateBag() *CandidateBag {
-	return &CandidateBag{
-		Groups:      make([]GroupCandidate, 0, 4),
-		Seasons:     make([]SeasonCandidate, 0, 4),
-		Episodes:    make([]EpisodeCandidate, 0, 4),
-		Collections: make([]CollectionCandidate, 0, 2),
-		Versions:    make([]VersionCandidate, 0, 2),
-		Media:       make([]MediaCandidate, 0, 16),
-		Contextual:  make([]ContextualEntry, 0, 8),
-	}
-}
-
-// Reset 清空所有切片以供复用
-func (b *CandidateBag) Reset() {
-	b.Groups = b.Groups[:0]
-	b.Seasons = b.Seasons[:0]
-	b.Episodes = b.Episodes[:0]
-	b.Collections = b.Collections[:0]
-	b.Versions = b.Versions[:0]
-	b.Media = b.Media[:0]
-	b.Contextual = b.Contextual[:0]
-}
-
 // AddDictValues 将词典条目的标准值发射为 MediaCandidate
 func (b *CandidateBag) AddDictValues(ti, bi int, e ruleset.DictEntry, conf lexer.Confidence, reason string) {
 	if e.Kind == ruleset.KindNoise {
 		return
 	}
-	for _, norm := range e.Norms {
-		if norm == "" {
+	for _, v := range e.Values {
+		if v.Norm == "" {
 			continue
 		}
 		b.Media = append(b.Media, MediaCandidate{
-			Kind:     e.Kind,
-			Value:    norm,
+			Kind:     v.Kind,
+			Value:    v.Norm,
 			TokIdx:   ti,
 			BlockIdx: bi,
 			Conf:     conf,
@@ -140,6 +116,6 @@ func DefaultPipeline() []Annotator {
 		NoiseAnnotator{},
 		GroupAnnotator{},
 		MediaAnnotator{},
-		EpisodeAnnotator{},
+		PatternAnnotator{},
 	}
 }

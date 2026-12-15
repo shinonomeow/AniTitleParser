@@ -3,113 +3,117 @@ package anititleparser
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
-func TestNewWithPatchDir(t *testing.T) {
-	dir := t.TempDir()
-
-	// 1. 空目录可正常加载（使用内置默认规则）
-	pEmpty, err := NewWithPatchDir(dir)
+func mustNew(tb testing.TB, opts ...Option) *Parser {
+	tb.Helper()
+	p, err := New(opts...)
 	if err != nil {
-		t.Fatalf("empty patch dir failed: %v", err)
+		tb.Fatalf("New: %v", err)
 	}
-	if got := pEmpty.Parse("[LoliHouse] 2.5次元的诱惑 - 01 [1080p]"); got.Title != "2.5次元的诱惑" || got.Episode != 1 {
-		t.Fatalf("empty dir parse unexpected: %+v", got)
-	}
+	return p
+}
 
-	// 2. 放入多个用户自定义 .toml 补丁文件、非 toml 文件与子目录
-	patch1 := `
-[group]
-values = ["我的测试字幕组"]
+func inline(content string) Option {
+	return WithRulesReader("inline", strings.NewReader(content))
+}
 
-[media.source]
-values  = ["MyStream"]
-aliases = { "mystream-hd" = "MyStream" }
-
-[patch]
-keep = ["神秘★番剧☆名称"]
-
-[[patch.replace]]
-from = "[奇葩前缀]"
-to   = ""
-
-[[patch.override]]
-when     = ["神仙野生标题"]
-title_zh = "旧标题"
-`
-	patch2 := `
-[[patch.override]]
-when     = ["神仙野生标题"]
-title_zh = "最终修正标题"
-season   = 3
-`
-	if err := os.WriteFile(filepath.Join(dir, "01_custom.toml"), []byte(patch1), 0644); err != nil {
+func writeRule(t *testing.T, dir, name, content string) {
+	t.Helper()
+	path := filepath.Join(dir, name)
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, "02_override.toml"), []byte(patch2), 0644); err != nil {
+	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
 		t.Fatal(err)
-	}
-	// 应忽略非 .toml 文件和子目录
-	if err := os.WriteFile(filepath.Join(dir, "README.txt"), []byte("not toml"), 0644); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Mkdir(filepath.Join(dir, "subdir"), 0755); err != nil {
-		t.Fatal(err)
-	}
-
-	p, err := NewWithPatchDir(dir)
-	if err != nil {
-		t.Fatalf("NewWithPatchDir failed: %v", err)
-	}
-
-	// 验证自定义组、自定义来源别名、keep 原子短语、replace 预处理
-	m1 := p.Parse("[奇葩前缀][我的测试字幕组] 神秘★番剧☆名称 - 05 [MyStream-HD 1080p]")
-	if m1.Group() != "我的测试字幕组" {
-		t.Errorf("Group = %q, want 我的测试字幕组", m1.Group())
-	}
-	if m1.Title != "神秘★番剧☆名称" {
-		t.Errorf("Title = %q, want 神秘★番剧☆名称", m1.Title)
-	}
-	if m1.Source != "MyStream" {
-		t.Errorf("Source = %q, want MyStream", m1.Source)
-	}
-	if m1.Episode != 5 || m1.Resolution != "1080p" {
-		t.Errorf("Ep/Res = %d/%q, want 5/1080p", m1.Episode, m1.Resolution)
-	}
-
-	// 验证按文件名顺序加载（02_override.toml 覆盖 01_custom.toml）
-	m2 := p.Parse("神仙野生标题 12 1080p")
-	if m2.Title != "最终修正标题" || m2.TitleZH != "最终修正标题" || m2.Season != 3 || m2.Episode != 12 {
-		t.Errorf("override failed: %+v", m2)
-	}
-
-	// 验证默认内置规则依然有效（叠加而非清空）
-	m3 := p.Parse("[LoliHouse] 2.5次元的诱惑 / 2.5-jigen no Ririsa - 01 [WebRip 1080p]")
-	if m3.Group() != "LoliHouse" || m3.Title != "2.5次元的诱惑" {
-		t.Errorf("default rules broken after patch merge: %+v", m3)
 	}
 }
 
-func TestLoadRulesDirErrors(t *testing.T) {
-	if _, err := LoadRulesDir(filepath.Join(t.TempDir(), "not-exists")); err == nil {
-		t.Error("expected error for non-existent dir")
-	}
-
+// 规则目录：递归加载、按路径顺序叠加，非 toml 文件忽略
+func TestUserRulesDir(t *testing.T) {
 	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "broken.toml"), []byte("invalid = [toml"), 0644); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := LoadRulesDir(dir); err == nil {
-		t.Error("expected error for invalid toml syntax")
-	}
+	writeRule(t, dir, "common.toml", `
+[lexicon.source]
+MyStream = ["mystream-hd"]
+`)
+	writeRule(t, dir, "groups/mine.toml", `
+[[group]]
+name    = "我的测试字幕组"
+pattern = [{ regex = '第(?P<episode>\d+)回' }]
+`)
+	writeRule(t, dir, "README.txt", "not toml")
 
-	// 严格模式：未知 TOML 键名必须直接报错
-	dirUnknown := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dirUnknown, "typo.toml"), []byte("[group]\nvaluez = [\"Oops\"]\n"), 0644); err != nil {
-		t.Fatal(err)
+	p := mustNew(t, WithRulesDir(dir))
+	m := p.Parse("[我的测试字幕组] 某番 第05回 [MyStream-HD 1080p]")
+	if m.Group() != "我的测试字幕组" || m.Episode != 5 || m.Source != "MyStream" || m.Resolution != "1080p" {
+		t.Errorf("user rules not applied: %+v", m)
 	}
-	if _, err := LoadRulesDir(dirUnknown); err == nil {
-		t.Error("expected error for unknown toml key")
+	// 内置规则仍然有效
+	if m := p.Parse("[LoliHouse] 2.5次元的诱惑 / 2.5-jigen no Ririsa - 01 [WebRip 1080p]"); m.Title != "2.5次元的诱惑" {
+		t.Errorf("builtin rules broken: %+v", m)
+	}
+}
+
+func TestRemoveBuiltinEntry(t *testing.T) {
+	p := mustNew(t, inline("[remove]\ncontainer = [\"MKV\"]\n"))
+	if m := p.Parse("[ANi] 某番 - 01 [1080p][MKV]"); m.Container == "MKV" {
+		t.Errorf("MKV should be removed, got %+v", m)
+	}
+}
+
+// 字幕组集数规则只对该组生效
+func TestGroupPattern(t *testing.T) {
+	p := mustNew(t)
+	m := p.Parse("[银色子弹字幕组][名侦探柯南][数码重映第829集 不可思议的少年][TVRIP][简日双语MP4][1080P]")
+	if m.Episode != 829 {
+		t.Errorf("Episode = %d, want 829", m.Episode)
+	}
+	if m := p.Parse("[其他组][名侦探柯南][数码重映第829集][1080P]"); m.Episode == 829 {
+		t.Errorf("group pattern leaked to other group: %+v", m)
+	}
+}
+
+// 字幕组分隔符：切开词元，并把标题按语种分段
+func TestGroupSeparators(t *testing.T) {
+	p := mustNew(t, inline(`
+[[group]]
+name       = "测试组"
+separators = [" :: "]
+`))
+	m := p.Parse("[测试组] 某番 :: Some Anime - 07 [1080P]")
+	if m.TitleZH != "某番" || m.TitleEN != "Some Anime" || m.Episode != 7 {
+		t.Errorf("separator not applied: %+v", m)
+	}
+	if m := p.Parse("[别的组] 某番 :: Some Anime - 07 [1080P]"); m.TitleEN == "Some Anime" {
+		t.Errorf("group separator leaked to other group: %+v", m)
+	}
+}
+
+func TestRulesErrors(t *testing.T) {
+	cases := map[string]string{
+		"syntax":         "invalid = [toml",
+		"unknown key":    "[noise]\nexactt = [\"x\"]\n",
+		"unknown field":  "[lexicon.codec]\nHEVC = []\n",
+		"entry not list": "[lexicon.video]\nHEVC = { forms = [\"x\"] }\n",
+		"combo field":    "[lexicon.combo]\nx = { codec = [\"HEVC\"] }\n",
+		"remove field":   "[remove]\ncodec = [\"HEVC\"]\n",
+		"group no name":  "[[group]]\nforms = [\"x\"]\n",
+		"group keep":     "[[group]]\nname = \"x\"\nkeep = [\"y\"]\n",
+		"tagged unknown": "[lexicon]\ntagged = [\"not-a-word\"]\n",
+		"glued unknown":  "[lexicon]\nglued = [\"not-a-word\"]\n",
+		"unknown group":  "[[pattern]]\nregex = '(?P<ep>\\d+)'\n",
+		"bad regex":      "[[pattern]]\nregex = '(?P<episode>\\d+'\n",
+		"no kind":        "[[pattern]]\nregex = 'abc'\n",
+		"bad kind":       "[[pattern]]\nregex = '(?P<episode>\\d+)'\nkind = 'chapter'\n",
+	}
+	for name, content := range cases {
+		if _, err := New(WithRulesReader(name, strings.NewReader(content))); err == nil {
+			t.Errorf("%s: expected error", name)
+		}
+	}
+	if _, err := New(WithRulesDir(filepath.Join(t.TempDir(), "not-exists"))); err == nil {
+		t.Error("expected error for non-existent dir")
 	}
 }

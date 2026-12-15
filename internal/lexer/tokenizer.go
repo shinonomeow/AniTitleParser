@@ -7,375 +7,241 @@ import (
 	"github.com/shinonomeow/AniTitleParser/internal/ruleset"
 )
 
-// Tokenize 执行两级词法切分（Block + Token），尊重 rules 中的原子保护短语
+// Tokenize 两级切分：先按括号切成块（Block），再把每个块切成词元（Token）
 func Tokenize(doc *Document, s string, rules *ruleset.Compiled) {
-	findProtectedSpans(doc, s, rules)
-
-	n := len(s)
-	i := 0
-	plainStart := 0
-
-	flushPlain := func(end int) {
-		st := plainStart
-		for st < end && (s[st] == ' ' || s[st] == '\t') {
-			st++
-		}
-		for end > st && (s[end-1] == ' ' || s[end-1] == '\t') {
-			end--
-		}
-		if st < end {
-			doc.Blocks = append(doc.Blocks, Block{
-				Raw:     s[st:end],
-				Start:   st,
-				End:     end,
-				Bracket: BracketNone,
-			})
-		}
-	}
-
-	for i < n {
-		if sp, ok := protectedSpanAt(doc.ProtSpans, i); ok {
-			i = sp.End
-			continue
-		}
-
-		r, sz := utf8.DecodeRuneInString(s[i:])
-		closeR, bKind, fullWidth := matchOpenBracket(r)
-		if closeR == 0 {
-			i += sz
-			continue
-		}
-
-		// 查找匹配的闭括号（支持同类型嵌套，忽略块内异类括号如 [第1071集 推理秀（前篇）]）
-		openR := r
-		depth := 1
-		j := i + sz
-		closePos, closeEnd := -1, -1
-		for j < n {
-			if sp, ok := protectedSpanAt(doc.ProtSpans, j); ok {
-				j = sp.End
-				continue
-			}
-			rj, szj := utf8.DecodeRuneInString(s[j:])
-			if rj == openR {
-				depth++
-			} else if rj == closeR {
-				depth--
-				if depth == 0 {
-					closePos = j
-					closeEnd = j + szj
-					break
-				}
-			}
-			j += szj
-		}
-		if closePos == -1 {
-			i += sz
-			continue
-		}
-
-		// 内嵌在中文词句中间的强调括号（如 用【循环利息】强制收回借出的魔力）归属标题文本，不拆分为独立元信息块
-		if openR == '【' && i > 0 && closeEnd < n {
-			prevR, _ := utf8.DecodeLastRuneInString(s[:i])
-			nextR, _ := utf8.DecodeRuneInString(s[closeEnd:])
-			if (IsHan(prevR) || IsKana(prevR)) && (IsHan(nextR) || IsKana(nextR)) {
-				i = closeEnd
-				continue
-			}
-		}
-
-		flushPlain(i)
-
-		inSt, inEd := i+sz, closePos
-		for inSt < inEd && (s[inSt] == ' ' || s[inSt] == '\t') {
-			inSt++
-		}
-		for inEd > inSt && (s[inEd-1] == ' ' || s[inEd-1] == '\t') {
-			inEd--
-		}
-		if inSt < inEd {
-			role := RoleUnknown
-			if bKind == BracketBrace {
-				role = RoleAlias
-			}
-			doc.Blocks = append(doc.Blocks, Block{
-				Raw:       s[inSt:inEd],
-				Start:     inSt,
-				End:       inEd,
-				Bracket:   bKind,
-				FullWidth: fullWidth,
-				Role:      role,
-			})
-		}
-
-		i = closeEnd
-		plainStart = closeEnd
-	}
-	flushPlain(n)
-
+	splitBlocks(doc, s)
 	for bi := range doc.Blocks {
 		b := &doc.Blocks[bi]
 		b.TokStart = len(doc.Tokens)
-		tokenizeBlock(doc, bi, b)
+		splitTokens(doc, bi, rules.Separators())
 		b.TokEnd = len(doc.Tokens)
 	}
 }
 
-func matchOpenBracket(r rune) (closeR rune, kind BracketKind, fullWidth bool) {
-	switch r {
-	case '[':
-		return ']', BracketSquare, false
-	case '【':
-		return '】', BracketSquare, true
-	case '(':
-		return ')', BracketParen, false
-	case '（':
-		return '）', BracketParen, true
-	case '{':
-		return '}', BracketBrace, false
-	default:
-		return 0, BracketNone, false
-	}
+// --- 第一级：按括号切块 ---
+
+var brackets = map[rune]struct {
+	close rune
+	kind  BracketKind
+}{
+	'[': {']', BracketSquare},
+	'【': {'】', BracketSquare},
+	'(': {')', BracketParen},
+	'（': {'）', BracketParen},
+	'{': {'}', BracketBrace},
 }
 
-// findProtectedSpans 使用按首字节分组的索引线性扫描非重叠受保护区间
-func findProtectedSpans(doc *Document, s string, rules *ruleset.Compiled) {
-	doc.ProtSpans = doc.ProtSpans[:0]
-	if !rules.HasProtect() {
-		return
-	}
+// splitBlocks 括号内的内容各成一块，括号之间的裸文本也各成一块
+func splitBlocks(doc *Document, s string) {
+	plainStart := 0
 	for i := 0; i < len(s); {
-		if mLen, ok := rules.MatchProtectedAt(s, i); ok {
-			doc.ProtSpans = append(doc.ProtSpans, ByteSpan{Start: i, End: i + mLen})
-			i += mLen
+		r, size := utf8.DecodeRuneInString(s[i:])
+		br, isOpen := brackets[r]
+		if !isOpen {
+			i += size
 			continue
 		}
-		i++
+		closePos, ok := findClose(s, i+size, r, br.close)
+		if !ok {
+			i += size
+			continue
+		}
+		addBlock(doc, s, plainStart, i, BracketNone)
+		addBlock(doc, s, i+size, closePos, br.kind)
+		_, closeSize := utf8.DecodeRuneInString(s[closePos:])
+		i = closePos + closeSize
+		plainStart = i
 	}
+	addBlock(doc, s, plainStart, len(s), BracketNone)
 }
 
-func protectedSpanAt(spans []ByteSpan, pos int) (ByteSpan, bool) {
-	for _, sp := range spans {
-		if pos == sp.Start {
-			return sp, true
+// findClose 找与开括号配对的闭括号（同类括号可嵌套）
+func findClose(s string, from int, open, close rune) (int, bool) {
+	depth := 1
+	for j := from; j < len(s); {
+		r, size := utf8.DecodeRuneInString(s[j:])
+		switch r {
+		case open:
+			depth++
+		case close:
+			depth--
+			if depth == 0 {
+				return j, true
+			}
 		}
-		if pos < sp.Start {
-			break
-		}
+		j += size
 	}
-	return ByteSpan{}, false
+	return 0, false
 }
 
-func isDotSeparatedStyle(raw string, enclosed bool) bool {
-	if strings.IndexByte(raw, ' ') >= 0 {
+func addBlock(doc *Document, s string, start, end int, kind BracketKind) {
+	for start < end && isSpace(s[start]) {
+		start++
+	}
+	for end > start && isSpace(s[end-1]) {
+		end--
+	}
+	if start >= end {
+		return
+	}
+	role := RoleUnknown
+	if kind == BracketBrace {
+		role = RoleAlias // {...} 是别名块
+	}
+	doc.Blocks = append(doc.Blocks, Block{Raw: s[start:end], Start: start, End: end, Bracket: kind, Role: role})
+}
+
+// --- 第二级：块内切词元 ---
+
+// splitTokens 按空白与分隔符切词元，并记录每个词元前面是什么分隔符
+func splitTokens(doc *Document, bi int, separators []string) {
+	b := &doc.Blocks[bi]
+	b.DotMode = isDotStyle(b.Raw, b.Enclosed())
+	raw := b.Raw
+
+	start := -1        // 当前词元起点，-1 表示不在词元中
+	delim := DelimNone // 当前词元前的分隔符
+	spaces := 0        // 当前词元前的连续空白数
+	emit := func(end int) {
+		if start >= 0 && start < end {
+			d := delim
+			if d == DelimNone && spaces > 0 {
+				d = DelimSpace
+			}
+			text := raw[start:end]
+			doc.Tokens = append(doc.Tokens, Token{
+				Text: text, Start: b.Start + start, End: b.Start + end, BlockIdx: bi,
+				DelimPrev: d, MultiSpace: d == DelimSpace && spaces >= 2,
+				Script: AnalyzeScript(text),
+			})
+			delim, spaces = DelimNone, 0
+		}
+		start = -1
+	}
+
+	for i := 0; i < len(raw); {
+		if n := separatorAt(raw, i, separators); n > 0 {
+			emit(i)
+			delim, spaces = DelimSep, 0
+			i += n
+			continue
+		}
+		r, size := utf8.DecodeRuneInString(raw[i:])
+		if strings.ContainsRune("。！？", r) {
+			// 句末标点留在左边的词里，并结束这个词（"死了。Season 2" 拆成 "死了。" 和 "Season"）
+			if start < 0 {
+				start = i
+			}
+			i += size
+			emit(i)
+			spaces = 1
+			continue
+		}
+		switch d := delimiterAt(raw, i, r, start >= 0, b.DotMode); d {
+		case DelimNone: // 普通字符
+			if start < 0 {
+				start = i
+			}
+		case DelimSpace:
+			emit(i)
+			spaces++
+		default:
+			emit(i)
+			if delim == DelimNone {
+				delim = d
+			}
+			spaces = 0
+		}
+		i += size
+	}
+	emit(len(raw))
+}
+
+// separatorAt 位置 i 是否以某个分隔符开头，返回其长度（0 表示不是）。
+// 夹在两个数字之间的 "/" 是分数（乱马 1/2），不算分隔符
+func separatorAt(raw string, i int, separators []string) int {
+	for _, sep := range separators {
+		if strings.HasPrefix(raw[i:], sep) {
+			if sep == "/" && betweenDigits(raw, i) {
+				return 0
+			}
+			return len(sep)
+		}
+	}
+	return 0
+}
+
+// delimiterAt 判断位置 i 的字符 r 是否是分隔符，返回分隔符类型（DelimNone 表示普通字符）
+func delimiterAt(raw string, i int, r rune, inToken, dotMode bool) DelimKind {
+	switch r {
+	case ' ', '\t', '　':
+		return DelimSpace
+	case '_':
+		return DelimUnder
+	case '+', '&':
+		return DelimOther
+	case '~':
+		if betweenDigits(raw, i) { // 01~12 保持为一个词元
+			return DelimNone
+		}
+		return DelimTilde
+	case '-':
+		// 只有独立的 " - " 或 " -05" 才是分隔符；WEB-DL、Re-Zero 里的连字符属于词内
+		if i > 0 && !isSpace(raw[i-1]) {
+			return DelimNone
+		}
+		if i+1 >= len(raw) || isSpace(raw[i+1]) || (!inToken && IsASCIIDigit(raw[i+1])) {
+			return DelimDash
+		}
+	case '.':
+		// 点分隔风格（Title.S01E01.1080p）里点号当空格，但保留 H.264 与 5.1 / 17.5 这类小数
+		if dotMode && !keepDot(raw, i) {
+			return DelimSpace
+		}
+	}
+	return DelimNone
+}
+
+// isDotStyle 是否为 BT 常见的点分隔风格：没有空格，点号足够多（且不是日期）
+func isDotStyle(raw string, enclosed bool) bool {
+	if strings.Contains(raw, " ") {
 		return false
 	}
 	if _, isDate := IsReleaseDateFormat(raw); isDate {
 		return false
 	}
-	dots := strings.Count(raw, ".")
 	if enclosed {
-		return dots >= 2
+		return strings.Count(raw, ".") >= 2
 	}
-	return dots >= 3
+	return strings.Count(raw, ".") >= 3
 }
 
-func tokenizeBlock(doc *Document, blockIdx int, b *Block) {
-	raw := b.Raw
-	base := b.Start
-	dotMode := isDotSeparatedStyle(raw, b.Enclosed())
-	b.DotMode = dotMode
-
-	n := len(raw)
-	i := 0
-	tokStart := -1
-	var pendingDelim DelimKind
-	spaceCount := 0
-
-	emitToken := func(end int, protected bool) {
-		if tokStart < 0 || tokStart >= end {
-			tokStart = -1
-			return
-		}
-		delim := pendingDelim
-		if delim == DelimNone && spaceCount > 0 {
-			delim = DelimSpace
-		}
-		text := raw[tokStart:end]
-		doc.Tokens = append(doc.Tokens, Token{
-			Text:       text,
-			Start:      base + tokStart,
-			End:        base + end,
-			BlockIdx:   blockIdx,
-			DelimPrev:  delim,
-			MultiSpace: delim == DelimSpace && spaceCount >= 2,
-			Protected:  protected,
-			Script:     AnalyzeScript(text),
-		})
-		tokStart = -1
-		pendingDelim = DelimNone
-		spaceCount = 0
-	}
-
-	setDelim := func(d DelimKind) {
-		if pendingDelim == DelimNone || pendingDelim == DelimSpace {
-			pendingDelim = d
-		}
-		spaceCount = 0
-	}
-
-	for i < n {
-		if sp, ok := protectedSpanAt(doc.ProtSpans, base+i); ok && sp.End <= base+n {
-			emitToken(i, false)
-			tokStart = i
-			relEnd := sp.End - base
-			emitToken(relEnd, true)
-			i = relEnd
-			continue
-		}
-
-		c := raw[i]
-		if c < utf8.RuneSelf {
-			switch c {
-			case ' ', '\t':
-				emitToken(i, false)
-				spaceCount++
-				i++
-			case '/':
-				// 保护分数写法（如 1/2）
-				if i > 0 && i+1 < n && IsASCIIDigit(raw[i-1]) && IsASCIIDigit(raw[i+1]) {
-					if tokStart < 0 {
-						tokStart = i
-					}
-					i++
-					continue
-				}
-				emitToken(i, false)
-				setDelim(DelimSlash)
-				i++
-			case '|':
-				emitToken(i, false)
-				setDelim(DelimPipe)
-				i++
-			case '+':
-				emitToken(i, false)
-				setDelim(DelimPlus)
-				i++
-			case '&':
-				emitToken(i, false)
-				setDelim(DelimAmp)
-				i++
-			case '_':
-				emitToken(i, false)
-				setDelim(DelimUnder)
-				i++
-			case '~':
-				if i > 0 && i+1 < n && IsASCIIDigit(raw[i-1]) && IsASCIIDigit(raw[i+1]) {
-					if tokStart < 0 {
-						tokStart = i
-					}
-					i++
-					continue
-				}
-				emitToken(i, false)
-				setDelim(DelimTilde)
-				i++
-			case '-':
-				prevSp := i == 0 || raw[i-1] == ' ' || raw[i-1] == '\t'
-				nextSp := i+1 >= n || raw[i+1] == ' ' || raw[i+1] == '\t'
-				if (prevSp && nextSp) || (prevSp && i+1 < n && IsASCIIDigit(raw[i+1]) && tokStart < 0) {
-					emitToken(i, false)
-					setDelim(DelimDash)
-					i++
-					continue
-				}
-				if tokStart < 0 {
-					tokStart = i
-				}
-				i++
-			case '.':
-				if dotMode && !isProtectedDot(raw, i) {
-					emitToken(i, false)
-					setDelim(DelimSpace)
-					i++
-					continue
-				}
-				if tokStart < 0 {
-					tokStart = i
-				}
-				i++
-			default:
-				if tokStart < 0 {
-					tokStart = i
-				}
-				i++
-			}
-			continue
-		}
-
-		r, sz := utf8.DecodeRuneInString(raw[i:])
-		switch r {
-		case '　':
-			emitToken(i, false)
-			spaceCount++
-		case '／', '⯎':
-			emitToken(i, false)
-			setDelim(DelimSlash)
-		case '｜', '❘':
-			emitToken(i, false)
-			setDelim(DelimPipe)
-		case '★':
-			// 仅当 ★ 位于块首尾或紧邻空白时视为分隔符（如 ★04月新番★）；紧贴词内部的 ★（如 魔法★探险家）保留为标题字符
-			if i == 0 || i+sz == n || raw[i-1] == ' ' || raw[i-1] == '\t' || raw[i+sz] == ' ' || raw[i+sz] == '\t' {
-				emitToken(i, false)
-				setDelim(DelimPipe)
-			} else if tokStart < 0 {
-				tokStart = i
-			}
-		case '。', '！', '？':
-			// 句末标点归属左词尾；若后紧跟非空白字符（如 死了。Season 2 / 出现了！第二季）则自然断词
-			if tokStart < 0 {
-				tokStart = i
-			}
-			if i+sz < n && raw[i+sz] != ' ' && raw[i+sz] != '\t' {
-				emitToken(i+sz, false)
-				spaceCount = 1
-			}
-		default:
-			if tokStart < 0 {
-				tokStart = i
-			}
-		}
-		i += sz
-	}
-
-	emitToken(n, false)
-}
-
-func isProtectedDot(raw string, i int) bool {
-	if i <= 0 || i+1 >= len(raw) {
+// keepDot 点号是否属于词内：
+//   - H.264 / x.265
+//   - 独立的短小数 2.0 / 17.5：点两边都是纯数字，左边数字前不是字母，右边 1~2 位数字后也不是字母
+//     （所以 E28.1080p、H264.10bit 会被拆开）
+func keepDot(raw string, i int) bool {
+	if i == 0 || i+1 >= len(raw) || !IsASCIIDigit(raw[i+1]) {
 		return false
 	}
-	prev, next := raw[i-1], raw[i+1]
-	// 保护 H.264 / H.265 / X.264 / X.265
-	if (prev == 'H' || prev == 'h' || prev == 'X' || prev == 'x') &&
-		i+3 < len(raw) && raw[i+1] == '2' && raw[i+2] == '6' && (raw[i+3] == '4' || raw[i+3] == '5') {
+	switch raw[i-1] {
+	case 'H', 'h', 'X', 'x':
 		return true
 	}
-	// 保护短小数（如 2.0 / 5.1 / 17.5），不误合 S01E28.1080p
-	if IsASCIIDigit(prev) && IsASCIIDigit(next) {
-		l := i - 1
-		for l >= 0 && IsASCIIDigit(raw[l]) {
-			l--
-		}
-		r := i + 1
-		for r < len(raw) && IsASCIIDigit(raw[r]) {
-			r++
-		}
-		lCnt, rCnt := i-1-l, r-(i+1)
-		leftOK := lCnt >= 1 && lCnt <= 3 && (l < 0 || raw[l] == '.' || raw[l] == ' ' || raw[l] == '-' || raw[l] == '_')
-		rightOK := rCnt >= 1 && rCnt <= 3 && (r >= len(raw) || raw[r] == '.' || raw[r] == ' ' || raw[r] == '-' || raw[r] == '_')
-		return leftOK && rightOK
+	left := i
+	for left > 0 && IsASCIIDigit(raw[left-1]) {
+		left--
 	}
-	return false
+	right := i + 1
+	for right < len(raw) && IsASCIIDigit(raw[right]) {
+		right++
+	}
+	return left < i && (left == 0 || !IsASCIILetter(raw[left-1])) &&
+		right-i-1 <= 2 && (right == len(raw) || !IsASCIILetter(raw[right]))
 }
+
+func betweenDigits(s string, i int) bool {
+	return i > 0 && i+1 < len(s) && IsASCIIDigit(s[i-1]) && IsASCIIDigit(s[i+1])
+}
+
+func isSpace(b byte) bool { return b == ' ' || b == '\t' }

@@ -1,0 +1,280 @@
+# AniTitleParser 通用规则：对所有标题生效。
+# 字幕组规则见 groups.toml / group_profiles.toml；用户可通过 WithRulesDir 叠加自己的规则。
+# 注意：顶层键（separators）必须写在第一个 [表] 之前。
+#
+# 词条写法：标准值 = ["其他写法", ...]（标准值本身也算一个写法，大小写不敏感）
+# 删除内置词条：[remove] tags = ["HD"]
+
+# 分隔符：切开词元，并把标题切成不同语种的段落（"中文 / English"）。
+# 夹在两个数字之间的 "/" 视为分数（乱马 1/2），不切。
+separators = ["/", "／", "⯎", "|", "｜", "❘"]
+
+# 易误伤标题的短词：只在括号内或集数/技术词之后才生效
+[lexicon]
+tagged = [
+  "480", "720", "1080", "2160", "uhd", "WEB", "BD", "TVB", "CR", "TTFC", "nf", "NHK", "AMZN",
+  "DSNP", "ADN", "TVer", "HDR", "thd", "DTS", "MP3", "AVI", "TS", "简", "簡", "sc", "gb", "繁",
+  "tc", "日", "jp", "英", "en", "eng", "ass", "srt", "pgs", "SP", "HD", "END", "Fin", "生", "特典",
+  "外传", "外傳", "剧场版", "劇場版", "Movie", "粤语", "yue", "粤日双语", "donghua", "pack",
+]
+# 能从无分隔连写中切出来的词，如 [简繁内封字幕]、[TVB粤语]、[简日双语MP4]
+glued = [
+  "WEB-DL", "WebRip", "BDRip", "BDRemux", "BluRay", "JPBD", "DVDRip", "TVRip", "HDRip", "HDTV",
+  "WEB", "Baha", "B-Global", "Bilibili", "AT-X", "ABEMA", "HIDIVE", "ViuTV", "TVB", "TTFC",
+  "Netflix", "NHK", "AMZN", "DSNP", "ADN", "TVer", "MP4", "MKV", "AVI", "RMVB", "WEBM", "简",
+  "簡", "繁", "日", "英", "内封", "內封", "外挂", "外掛", "内嵌", "內嵌", "硬字幕", "软字幕", "軟字幕", "ASS", "assx2",
+  "assx3", "SRT", "srtx2", "srtx3", "PGS", "pgsx2", "双语", "雙語", "双字", "雙字", "三语", "三語", "多语",
+  "多語", "全遮版", "修正版", "无修版", "無修版", "完全无修版", "无修正", "数码修复版", "日配版", "特典映像", "特典", "外传", "外傳",
+  "剧场版", "劇場版", "无字幕", "無字幕", "无中文", "多国字幕", "粤语", "粤日双语",
+]
+
+# 分辨率
+[lexicon.resolution]
+480p  = ["480", "640x480"]
+540p  = []
+576p  = []
+720p  = ["720", "1280x720", "1280×720"]
+1080p = ["1080", "1080i", "1920x1080", "1920×1080"]
+1440p = ["2560x1440"]
+2160p = ["2160", "4k", "uhd", "3840x2160", "3840×2160"]
+4320p = ["8k"]
+
+# 片源介质与发行平台
+[lexicon.source]
+WEB-DL   = ["webdl"]
+WebRip   = ["web-rip"]
+BDRip    = ["bd-rip"]
+BDRemux  = []
+BluRay   = ["blu-ray"]
+JPBD     = []
+DVDRip   = []
+TVRip    = []
+HDRip    = []
+HDTV     = []
+WEB      = []
+BD       = []
+Baha     = []
+B-Global = []
+Bilibili = []
+AT-X     = []
+ABEMA    = []
+HIDIVE   = []
+ViuTV    = []
+TVB      = []
+CR       = []
+TTFC     = []
+Netflix  = ["nf"]
+NHK      = []
+AMZN     = []
+DSNP     = []
+ADN      = []
+TVer     = []
+
+# 视频编码 / 位深
+[lexicon.video]
+HEVC  = ["hevc2", "h265", "h.265", "x265", "x.265", "×265"]
+AVC   = ["h264", "h.264", "x264", "x.264", "×264"]
+AV1   = []
+10bit = ["10-bit", "10bits", "hi10", "hi10p", "ma10p", "ma444-10p"]
+8bit  = ["8-bit", "8bits"]
+HDR   = []
+HDR10 = []
+
+# 音频编码
+[lexicon.audio]
+AAC    = ["aacx2", "aacx3", "aac2.0", "aac5.1"]
+FLAC   = ["flacx2", "flacx3"]
+DDP    = ["ddp2.0", "ddp5.1"]
+EAC3   = ["e-ac-3"]
+OPUS   = []
+AC3    = ["ac-3"]
+TrueHD = ["thd"]
+DTS    = []
+DTS-HD = []
+MP3    = []
+
+# 容器
+[lexicon.container]
+MP4  = []
+MKV  = []
+AVI  = []
+RMVB = []
+WEBM = []
+TS   = []
+
+# 字幕语言（书写顺序 = 输出排序）
+[lexicon.sub_lang]
+"简" = ["chs", "sc", "gb", "簡"]
+"繁" = ["cht", "tc", "big5"]
+"日" = ["jp", "jpn", "jap"]
+"英" = ["en", "eng"]
+
+# 字幕类型（书写顺序 = 优先级，靠前优先）
+[lexicon.sub_type]
+"内封"  = ["內封"]
+"外挂"  = ["外掛"]
+"内嵌"  = ["內嵌"]
+"硬字幕" = []
+"软字幕" = ["軟字幕"]
+ASS   = ["assx2", "assx3"]
+SRT   = ["srtx2", "srtx3"]
+PGS   = ["pgsx2"]
+"双语"  = ["雙語", "双字", "雙字"]
+"三语"  = ["三語"]
+"多语"  = ["多語"]
+
+# 标签
+[lexicon.tags]
+OVA     = []
+OAD     = []
+SP      = []
+Remux   = []
+HD      = []
+END     = []
+Fin     = []
+"生"     = []
+Pre-Air = []
+"全遮版"   = []
+"修正版"   = []
+"无修版"   = ["無修版", "uncensored"]
+"完全无修版" = []
+"无修正"   = []
+"数码修复版" = []
+"日配版"   = []
+"特典映像"  = []
+"特典"    = []
+"外传"    = ["外傳"]
+"剧场版"   = ["劇場版"]
+Movie   = []
+"无字幕"   = ["無字幕"]
+"无中文"   = []
+"多国字幕"  = ["multiple subtitle", "multi-sub", "multi sub", "m-sub"]
+"粤语"    = ["yue"]
+"粤日双语"  = []
+
+# 组合词：一个写法对应多个值
+[lexicon.combo]
+hevc10 = { video = ["HEVC", "10bit"] }
+gbjp = { sub_lang = ["简", "日"] }
+chsjp = { sub_lang = ["简", "日"] }
+chtjp = { sub_lang = ["繁", "日"] }
+big5jp = { sub_lang = ["繁", "日"] }
+
+[noise]
+exact    = ["搬运", "搬運", "整理搬运", "合集", "港澳台地区", "国漫", "國漫", "新番", "完结", "完結", "veryslow", "japanese dub", "dual audio", "live cut", "donghua", "pack"]
+prefix   = ["招募", "检索", "整理时间"]
+contains = ["招人", "复制磁连", "复制磁链", "複製磁連", "网盘", "无水印", "迅雷", "更新中"]
+fillers  = ["字幕", "中", "文", "体", "體", "语", "語", "字"]
+# 整块或整词匹配（大小写不敏感）
+regex = [
+  '★?(?:\d{4}年)?(?:\d{1,2}|[一二三四五六七八九十]+|[春夏秋冬])月(?:新番|番剧|短剧)?★?',  # 放送季：★10月新番★、2024年10月
+  '★?[春夏秋冬]季新番★?',                                                                # 放送季：春季新番
+  '\d+(?:\.\d+)?[ _]?(?:MiB|GiB|KiB|MB|GB|KB)',                                         # 文件大小：1.2GB / 1.2 GB
+]
+
+[group_hint]
+suffixes = [
+  "字幕组", "字幕組", "字幕社", "汉化组", "漢化組",
+  "压制部", "壓製部", "手抄部", "制作组", "製作組",
+  "工作室", "练习组", "練習組", "烤肉架",
+  "raws", "sub", "subs",
+]
+
+# ============================================================
+# 集数规则（正则）：季度 / 集数 / 合集 / 版本
+# ============================================================
+# - 整词匹配、大小写不敏感（自动包成 ^(?i:...)$），Go regexp（RE2）语法
+# - 命名分组 = 槽位：season / episode / episode_end / version，内容自动转数字（支持中文数字、2nd、second、Ⅱ）
+# - tokens = N：匹配连续 N 个词元的原文（含中间分隔符）
+# - 按声明顺序尝试，先命中者生效；用户可按 id 覆盖，或写 { id = "...", disable = true } 关闭
+
+# 季 + 集
+[[pattern]]
+id    = "sxe"
+regex = 'S(?P<season>\d{1,2})EP?(?P<episode>\d+(?:\.5)?)(?:v(?P<version>\d))?'
+
+# 合集
+[[pattern]]
+id    = "all_eps"
+regex = '全(?P<episode_end>\d+)[话話集]'
+[[pattern]]
+id    = "all_eps_bare"
+regex = '全[话話集]'
+kind  = "collection"
+[[pattern]]
+id    = "vol_range"
+regex = 'vol\.(?P<episode>\d+)[-~](?P<episode_end>\d+)'
+[[pattern]]
+id    = "vol"
+regex = 'vol\.\d+'
+kind  = "collection"
+[[pattern]]
+id    = "season_range"
+regex = 'S\d{1,2}[-~]S?\d{1,2}'
+kind  = "collection"
+[[pattern]]
+id    = "ep_range_end"
+regex = '第?(?P<episode>\d+)[-~](?P<episode_end>\d+)[话話集]?END'
+tag   = "END"
+[[pattern]]
+id    = "ep_range_fin"
+regex = '第?(?P<episode>\d+)[-~](?P<episode_end>\d+)[话話集]?Fin'
+tag   = "Fin"
+[[pattern]]
+id    = "ep_range"
+regex = '第?(?P<episode>\d+)[-~](?P<episode_end>\d+)[话話集]?'
+
+# 季度
+[[pattern]]
+id    = "season_zh"
+regex = '第(?P<season>[一二三四五六七八九十]+|\d+)(?:部分|季|期|部)'
+[[pattern]]
+id    = "season_s"
+regex = 'S(?P<season>\d{1,2})'
+[[pattern]]
+id    = "season_en"
+regex = '(?:Season|Part)(?P<season>\d{1,2})'
+[[pattern]]
+id     = "season_en_sp"
+regex  = '(?:Season|Part)[ _](?P<season>\d{1,2})'
+tokens = 2
+[[pattern]]
+id     = "season_ordinal"
+regex  = '(?P<season>\d{1,2}(?:st|nd|rd|th)|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)[ _]Season'
+tokens = 2
+
+# 集数
+[[pattern]]
+id    = "ep_zh"
+regex = '第(?P<episode>[一二三四五六七八九十]+|\d+(?:\.5)?)[话話集]'
+[[pattern]]
+id    = "ep_unit"
+regex = '(?P<episode>\d+(?:\.5)?)[话話集](?:v(?P<version>\d))?'
+[[pattern]]
+id    = "ep_abs"
+regex = '(?P<episode>\d+(?:\.5)?)\(\d+(?:\.\d+)?\)'
+[[pattern]]
+id    = "ep_prefix"
+regex = 'EP?(?P<episode>\d+(?:\.5)?)(?:v(?P<version>\d))?'
+[[pattern]]
+id    = "ep_end"
+regex = '(?P<episode>\d+(?:\.5)?)END'
+tag   = "END"
+[[pattern]]
+id    = "ep_fin"
+regex = '(?P<episode>\d+(?:\.5)?)Fin'
+tag   = "Fin"
+[[pattern]]
+id    = "ep_pre"
+regex = '(?P<episode>\d+)pre'
+[[pattern]]
+id    = "ep_version"
+regex = '(?P<episode>\d+(?:\.5)?)v(?P<version>\d)'
+[[pattern]]
+id    = "ep_half"
+regex = '(?P<episode>\d+\.5)'
+
+# 独立版本号
+[[pattern]]
+id    = "version"
+regex = 'v(?P<version>\d)版?'

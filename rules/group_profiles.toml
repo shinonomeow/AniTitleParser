@@ -1,0 +1,8 @@
+# 带自定义规则的字幕组。自定义规则只有两种：
+#   pattern    集数规则（正则，命名分组 season / episode / episode_end / version），优先于通用规则
+#   separators 额外的分隔符，切开词元并把标题切成不同语种的段落
+
+# 柯南：数码重映第829集
+[[group]]
+name    = "银色子弹字幕组"
+pattern = [{ regex = '数码重映第(?P<episode>\d+)[话話集]' }]

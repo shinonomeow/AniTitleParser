@@ -77,17 +77,16 @@ func (k TokenKind) IsRightAnchor() bool {
 	}
 }
 
-// DictEntry 表示编译后的词典条目（支持任意数量展开值）
+// DictEntry 表示编译后的词典条目：一个写法 → 一个或多个 (字段, 标准值)
 type DictEntry struct {
-	Kind          TokenKind
-	Norms         []string
-	StrictContext bool
+	Kind          TokenKind // 主字段（用于词元标注）
+	Values        []Value
+	StrictContext bool // scope = "tagged"
 }
 
 // CompoundPiece 表示中文/混合连写复合标签的原子切片
 type CompoundPiece struct {
-	Text      string
-	Kind      TokenKind
-	Norm      string
-	ASCIIFold bool
+	Text string
+	Kind TokenKind
+	Norm string
 }

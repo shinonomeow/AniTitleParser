@@ -48,44 +48,6 @@ func IsASCIIDigit(b byte) bool {
 	return b >= '0' && b <= '9'
 }
 
-// IsASCIIHex 判断是否为十六进制字符
-func IsASCIIHex(b byte) bool {
-	return IsASCIIDigit(b) || (b >= 'a' && b <= 'f') || (b >= 'A' && b <= 'F')
-}
-
-// EqualFoldASCII 判断 s 与全小写目标 lower 是否 ASCII 忽略大小写相等（零分配）
-func EqualFoldASCII(s, lower string) bool {
-	if len(s) != len(lower) {
-		return false
-	}
-	for i := 0; i < len(s); i++ {
-		c := s[i]
-		if c >= 'A' && c <= 'Z' {
-			c += 'a' - 'A'
-		}
-		if c != lower[i] {
-			return false
-		}
-	}
-	return true
-}
-
-// HasPrefixFoldASCII 判断 s 是否以全小写 prefix 开头（ASCII 忽略大小写，零分配）
-func HasPrefixFoldASCII(s, lowerPrefix string) bool {
-	if len(s) < len(lowerPrefix) {
-		return false
-	}
-	return EqualFoldASCII(s[:len(lowerPrefix)], lowerPrefix)
-}
-
-// HasSuffixFoldASCII 判断 s 是否以全小写 suffix 结尾（ASCII 忽略大小写，零分配）
-func HasSuffixFoldASCII(s, lowerSuffix string) bool {
-	if len(s) < len(lowerSuffix) {
-		return false
-	}
-	return EqualFoldASCII(s[len(s)-len(lowerSuffix):], lowerSuffix)
-}
-
 // ParseUint 解析纯 ASCII 无符号整数，失败返回 (0, false)
 func ParseUint(s string) (int, bool) {
 	if len(s) == 0 || len(s) > 9 {

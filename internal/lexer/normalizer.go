@@ -27,8 +27,8 @@ func StripExtension(s string, rules *ruleset.Compiled) (string, string) {
 	if dot <= 0 || len(s)-dot-1 > 5 {
 		return s, ""
 	}
-	if e, ok := rules.LookupDict(s[dot+1:]); ok && e.Kind == ruleset.KindContainer && len(e.Norms) > 0 {
-		return s[:dot], e.Norms[0]
+	if e, ok := rules.LookupDict(s[dot+1:]); ok && e.Kind == ruleset.KindContainer && len(e.Values) > 0 {
+		return s[:dot], e.Values[0].Norm
 	}
 	return s, ""
 }

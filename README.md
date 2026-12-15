@@ -1,24 +1,24 @@
 # AniTitleParser
 
-零正则的本地动漫标题结构化解析 Go 库。采用 **预处理规整 → Document IR 词法切分 → 无副作用候选标注 → 区域上下文消歧（Zoning）→ 置信度裁决** 分层流水线架构，内置 TOML 默认规则并支持严格校验的补丁叠加。
+动漫标题结构化解析 Go 库。规则分为**通用规则**（词表、噪声、集数规则、分隔符，对所有标题生效）与**字幕组自定义规则**（只有集数规则和分隔符两种，识别出该字幕组时叠加），解析器核心只负责切分、查表与消歧。
 
 ## 项目架构
 
 ```text
 .
-├── rules.toml                # 内置默认规则与补丁（//go:embed 编译进二进制，开箱即用）
-├── rules.go                  # 公开规则加载 API（DefaultRules / LoadRulesDir / LoadRulesFiles / LoadRulesReader）
+├── rules/                    # 内置规则（//go:embed）：common.toml 通用规则、groups.toml 已知字幕组、group_profiles.toml 字幕组自定义规则
+├── rules.go                  # 规则加载 Option（WithRulesDir / WithRulesFile / WithRulesReader / WithoutDefaults）
 ├── metadata.go               # 公开结果结构体 Metadata 与诊断轨迹 Trace
-├── parser.go                 # 公开解析 API（Parse / ParseWithTrace / New / NewWithRules / NewWithPatchDir）
+├── parser.go                 # 公开解析 API（Parse / ParseWithTrace / New(opts...)）
 ├── internal/
-│   ├── ruleset/              # 规则层：TOML Schema、严格校验解码、叠加合并、只读编译与零分配查表
+│   ├── ruleset/              # 规则层：TOML 解析与校验、分层合并、编译、按标题选择字幕组规则
 │   ├── lexer/                # 词法与 IR 层：文本规整、统一符号表、Block/Token IR 与字符脚本预计算
 │   ├── annotator/            # 标注层：Noise / Group / Media / Episode 独立标注器（只发射带置信度候选）
-│   ├── resolver/             # 消歧与归约层：Zoning 锚点消歧、置信度裁决、多语言标题提取、Override 与 Trace
-│   └── pipeline/             # 编排层：串联解析流水线并通过 sync.Pool 复用执行上下文（无状态并发安全）
+│   ├── resolver/             # 消歧与归约层：锚点消歧、置信度裁决、多语言标题提取与 Trace
+│   └── pipeline/             # 编排层：选规则 → 切分 → 标注 → 消歧 → 选字段与标题
 ├── parser_test.go            # 单元测试、并发竞态测试、Trace 测试与基准测试
 ├── mikan_test.go             # Mikan RSS 299 条真实样本回归与基准
-├── rules_test.go             # 用户补丁目录加载、叠加与严格校验测试
+├── rules_test.go             # 用户规则目录、字幕组集数规则与分隔符、删除词条与严格校验测试
 └── testdata/
     └── mikan_rss_cases.json
 ```
@@ -31,7 +31,7 @@ go get github.com/shinonomeow/AniTitleParser
 
 ## 使用方式
 
-### 1. 直接使用内置默认规则（并发安全，内部池化复用）
+### 1. 直接使用内置默认规则（并发安全）
 
 ```go
 package main
@@ -49,49 +49,56 @@ func main() {
 }
 ```
 
-### 2. 指定用户补丁目录（按文件名顺序叠加所有 `*.toml`，严格校验未知键）
-
-`Parser` 实例本身无状态且完全并发安全，可直接跨多协程共享：
+### 2. 叠加用户规则（递归加载目录下所有 `*.toml`，按路径字典序，后加载的优先）
 
 ```go
-p, err := anititleparser.NewWithPatchDir("./patches")
+p, err := anititleparser.New(anititleparser.WithRulesDir("./rules.d"))
 if err != nil {
 	panic(err)
 }
 meta := p.Parse(rawTitle)
 
-// 需要排查解析过程时，使用 ParseWithTrace 输出完整 Block/Token 标注轨迹
+// 排查解析过程
 meta, trace := p.ParseWithTrace(rawTitle)
 fmt.Println(trace.String())
 ```
 
-### 用户补丁文件示例（`./patches/custom.toml`）
+不加载内置规则：`anititleparser.New(anititleparser.WithoutDefaults(), anititleparser.WithRulesFile("all.toml"))`
+
+### 用户规则示例
+
+规则分两层：**通用规则**（词表、噪声、集数规则、分隔符）和**字幕组自定义规则**。
+字幕组自定义规则只有两种：集数规则 `pattern` 与分隔符 `separators`，仅在识别出该字幕组时生效。
 
 ```toml
-# 1. 新增字幕组
-[group]
-values = ["我的字幕组"]
+# 顶层键要写在第一个 [表] 之前
+separators = [" :: "]          # 通用分隔符：切开词元，并把标题按语种分段
 
-# 2. 新增媒体词典（统一使用 values + aliases，aliases 方向恒为 别名 = "标准值"）
-[media.source]
-values  = ["MyStream"]
-aliases = { "mystream-hd" = "MyStream" }
+# 通用层：追加 / 修改词条（标准值 = [其他写法...]，大小写不敏感）
+[lexicon.source]
+MyStream = ["mystream-hd"]
 
-# 3. 轻量补丁（keep / replace / override）
-[patch]
-keep = [
-  "某部含特殊符号★的番名",
-]
+[lexicon]
+tagged = ["MyStream"]          # 易误伤标题的短词：只在括号内或集数之后生效
+glued  = ["MyStream"]          # 可从连写中切出，如 [MyStream粤语]
 
-[[patch.replace]]
-from = "[非标前缀]"
-to   = ""
+# 删除内置词条
+[remove]
+tags = ["HD"]
 
-[[patch.override]]
-when     = ["某个奇葩野生标题关键字"]
-title_zh = "规范中文番名"
-season   = 2
+# 通用集数规则（正则，命名分组 season / episode / episode_end / version，整词匹配、大小写不敏感）
+[[pattern]]
+regex = '第(?P<episode>\d+)回'
+
+# 字幕组自定义规则
+[[group]]
+name       = "我的字幕组"
+forms      = ["MySub"]                                     # 识别用的其他写法
+pattern    = [{ regex = '数码重映第(?P<episode>\d+)集' }]   # 本组集数规则，优先于通用规则
+separators = [" :: "]                                      # 本组额外的分隔符
 ```
+
+完整语法见 [rules/common.toml](rules/common.toml) 和 [rules/group_profiles.toml](rules/group_profiles.toml)。正则使用 Go 标准库 `regexp`（RE2 语法，不支持反向引用与环视）。
 
 ## 测试与基准
 

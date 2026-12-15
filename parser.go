@@ -10,7 +10,7 @@ import (
 	"github.com/shinonomeow/AniTitleParser/internal/resolver"
 )
 
-// Parser 动漫标题解析器（无状态、并发安全，内置 sync.Pool 复用内部缓冲区，可直接跨协程共享）
+// Parser 动漫标题解析器（只读，可跨协程共享）
 type Parser struct {
 	engine *pipeline.Engine
 }
@@ -22,33 +22,23 @@ var (
 
 func defaultParser() *Parser {
 	defaultParserOnce.Do(func() {
-		defaultParserInst = NewWithRules(DefaultRules())
+		p, err := New()
+		if err != nil {
+			panic("AniTitleParser: invalid builtin rules: " + err.Error())
+		}
+		defaultParserInst = p
 	})
 	return defaultParserInst
 }
 
-// New 使用内置默认规则创建并发安全的解析器实例
-func New() *Parser {
-	return NewWithRules(DefaultRules())
-}
-
-// NewWithRules 使用指定规则集创建并发安全的解析器实例
-func NewWithRules(rules *Rules) *Parser {
-	if rules == nil || rules.compiled == nil {
-		rules = DefaultRules()
-	}
-	return &Parser{
-		engine: pipeline.New(rules.compiled),
-	}
-}
-
-// NewWithPatchDir 加载内置默认规则，并读取 dir 目录下的所有 *.toml 补丁文件创建解析器
-func NewWithPatchDir(dir string) (*Parser, error) {
-	rules, err := LoadRulesDir(dir)
+// New 创建并发安全的解析器。不传参数时只使用内置规则；
+// 通过 WithRulesDir / WithRulesFile / WithRulesReader 叠加用户规则，WithoutDefaults 跳过内置规则。
+func New(opts ...Option) (*Parser, error) {
+	rs, err := buildRuleset(opts)
 	if err != nil {
 		return nil, err
 	}
-	return NewWithRules(rules), nil
+	return &Parser{engine: pipeline.New(rs)}, nil
 }
 
 // Parse 使用默认规则解析单个动漫标题并返回完整元数据（并发安全，复用全局对象池）
@@ -79,7 +69,6 @@ func metadataFromResult(res *resolver.Result) *Metadata {
 		TitleZH:      res.TitleZH,
 		TitleJP:      res.TitleJP,
 		TitleEN:      res.TitleEN,
-		EpisodeTitle: res.EpisodeTitle,
 		Season:       res.Season,
 		SeasonRaw:    res.SeasonRaw,
 		Episode:      res.Episode,
@@ -126,7 +115,6 @@ func traceFromInternal(tr *resolver.Trace) *Trace {
 				Kind:       tok.Kind,
 				Confidence: tok.Confidence,
 				Reason:     tok.Reason,
-				Protected:  tok.Protected,
 			}
 		}
 		out.Blocks[i] = bt
