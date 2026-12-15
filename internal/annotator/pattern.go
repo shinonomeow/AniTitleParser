@@ -16,25 +16,20 @@ func (PatternAnnotator) Annotate(doc *lexer.Document, rules *ruleset.Compiled, b
 			continue
 		}
 		for ti := b.TokStart; ti < b.TokEnd; ti++ {
-			p, m, ok := firstMatch(doc, b, ti, rules.Patterns())
-			if !ok {
+			tok := &doc.Tokens[ti]
+			if tok.Kind != ruleset.KindUnknown {
 				continue
 			}
-			emitPattern(doc, bag, p, &m, bi, ti, p.TokenCount())
-			ti += p.TokenCount() - 1 // 多词元模板跳过已消费的词元
+			if p, m, ok := firstMatch(tok.Text, rules.Patterns()); ok {
+				emitPattern(doc, bag, p, &m, bi, ti)
+			}
 		}
 	}
 }
 
-// firstMatch 从第 ti 个词元开始，按声明顺序找第一个命中的模板
-func firstMatch(doc *lexer.Document, b *lexer.Block, ti int, patterns []*ruleset.Pattern) (*ruleset.Pattern, ruleset.PatternMatch, bool) {
+// firstMatch 按声明顺序找第一个命中的模板
+func firstMatch(text string, patterns []*ruleset.Pattern) (*ruleset.Pattern, ruleset.PatternMatch, bool) {
 	for _, p := range patterns {
-		last := ti + p.TokenCount() - 1
-		if last >= b.TokEnd || !allFree(doc, ti, last) {
-			continue
-		}
-		// 多词元模板匹配原文，保留中间的空格 / 下划线
-		text := doc.Cleaned[doc.Tokens[ti].Start:doc.Tokens[last].End]
 		if m, ok := p.Match(text); ok {
 			return p, m, true
 		}
@@ -42,31 +37,18 @@ func firstMatch(doc *lexer.Document, b *lexer.Block, ti int, patterns []*ruleset
 	return nil, ruleset.PatternMatch{}, false
 }
 
-// allFree 第 from..to 个词元都尚未被标注
-func allFree(doc *lexer.Document, from, to int) bool {
-	for ti := from; ti <= to; ti++ {
-		t := &doc.Tokens[ti]
-		if t.Kind != ruleset.KindUnknown {
-			return false
-		}
-	}
-	return true
-}
-
-func emitPattern(doc *lexer.Document, bag *CandidateBag, p *ruleset.Pattern, m *ruleset.PatternMatch, bi, ti, n int) {
+func emitPattern(doc *lexer.Document, bag *CandidateBag, p *ruleset.Pattern, m *ruleset.PatternMatch, bi, ti int) {
 	reason := p.Source
 	conf := lexer.ConfStrong
 	if p.Kind == ruleset.KindEpisode && m.HasSeason {
 		conf = lexer.ConfExplicit // S01E02 这类同时给出季与集的写法
 	}
-	for k := 0; k < n; k++ {
-		doc.SetToken(ti+k, p.Kind, conf, reason)
-	}
-	raw := doc.Cleaned[doc.Tokens[ti].Start:doc.Tokens[ti+n-1].End]
+	doc.SetToken(ti, p.Kind, conf, reason)
+	raw := doc.Tokens[ti].Text
 
 	if m.HasSeason {
 		bag.Seasons = append(bag.Seasons, SeasonCandidate{
-			Value: m.Season, Raw: raw, TokStart: ti, TokEnd: ti + n,
+			Value: m.Season, Raw: raw, TokStart: ti, TokEnd: ti + 1,
 			Conf: lexer.ConfStrong, Reason: reason,
 		})
 	}

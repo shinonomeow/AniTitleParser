@@ -16,28 +16,27 @@ import (
 //   - 命名分组即槽位：season / episode / episode_end / version；其余分组用匿名分组
 //   - 槽位内容自动转数字：阿拉伯数字、中文数字（十二）、序数（2nd）、英文序数词（second）、罗马数字（Ⅱ）；
 //     episode 允许 ".5" 后缀（半集）
-//   - tokens = N 时匹配连续 N 个词元的原文（含中间分隔符），如 "2nd Season"
 //   - kind 缺省时按槽位推断：episode_end → collection，episode → episode，season → season，version → version
 
 // PatternDef TOML 中的模板定义
 type PatternDef struct {
 	ID      string `toml:"id"`
 	Regex   string `toml:"regex"`
-	Tokens  int    `toml:"tokens"`
-	Kind    string `toml:"kind"` // season / episode / collection / version
-	Tag     string `toml:"tag"`  // 命中时附加的标签（如 END）
+	Kind    string `toml:"kind"`    // season / episode / collection / version
+	Tag     string `toml:"tag"`     // 命中时附加的标签（如 END）
+	Extract bool   `toml:"extract"` // 是否在分词阶段直接从块内精确提取成独立词元
 	Disable bool   `toml:"disable"`
 }
 
 // Pattern 编译后的模板
 type Pattern struct {
-	ID     string
-	Source string
-	Kind   TokenKind
-	Tag    string
-	tokens int
-	re     *regexp.Regexp
-	slots  []Slot // 与 re 的子匹配一一对应
+	ID      string
+	Source  string
+	Kind    TokenKind
+	Tag     string
+	Extract bool
+	re      *regexp.Regexp
+	slots   []Slot // 与 re 的子匹配一一对应
 }
 
 // Slot 数字槽位
@@ -57,9 +56,6 @@ var slotNames = map[string]Slot{
 	"episode_end": SlotEpisodeEnd,
 	"version":     SlotVersion,
 }
-
-// TokenCount 模板需要的连续词元数
-func (p *Pattern) TokenCount() int { return p.tokens }
 
 // PatternMatch 一次匹配的捕获结果
 type PatternMatch struct {
@@ -160,7 +156,7 @@ func compilePattern(d PatternDef) (*Pattern, error) {
 	if err != nil {
 		return nil, err
 	}
-	p := &Pattern{ID: d.ID, Source: d.Regex, Tag: d.Tag, tokens: max(d.Tokens, 1), re: re}
+	p := &Pattern{ID: d.ID, Source: d.Regex, Tag: d.Tag, Extract: d.Extract, re: re}
 	used := map[Slot]bool{}
 	for _, name := range re.SubexpNames()[1:] {
 		slot := SlotNone

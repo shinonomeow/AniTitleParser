@@ -1,6 +1,6 @@
 # AniTitleParser
 
-动漫标题结构化解析 Go 库。规则分为**通用规则**（词表、噪声、集数规则、分隔符，对所有标题生效）与**字幕组自定义规则**（只有集数规则和分隔符两种，识别出该字幕组时叠加），解析器核心只负责切分、查表与消歧。
+动漫标题结构化解析 Go 库。规则分为**通用规则**（词表、噪声、集数规则、分隔符，对所有标题生效）与**条件额外规则**（`[[rule]]`，由识别词与和通用层相同的规则组成，括号切块命中识别词时叠加），解析器核心只负责切分、查表与消歧。
 
 ## 项目架构
 
@@ -67,20 +67,16 @@ fmt.Println(trace.String())
 
 ### 用户规则示例
 
-规则分两层：**通用规则**（词表、噪声、集数规则、分隔符）和**字幕组自定义规则**。
-字幕组自定义规则只有两种：集数规则 `pattern` 与分隔符 `separators`，仅在识别出该字幕组时生效。
+规则分两层：**通用规则**（词表、噪声、集数规则、分隔符）和**条件额外规则**（`[[rule]]`）。
+条件额外规则由识别词 `match` 与和通用层一致的规则内容组成，括号切块命中识别词时自动叠加到通用层之上。
 
 ```toml
 # 顶层键要写在第一个 [表] 之前
 separators = [" :: "]          # 通用分隔符：切开词元，并把标题按语种分段
 
-# 通用层：追加 / 修改词条（标准值 = [其他写法...]，大小写不敏感）
+# 通用层：追加 / 修改词条（全确定直接写数组；有易误伤短词时用 { exact, weak } 区分）
 [lexicon.source]
-MyStream = ["mystream-hd"]
-
-[lexicon]
-tagged = ["MyStream"]          # 易误伤标题的短词：只在括号内或集数之后生效
-glued  = ["MyStream"]          # 可从连写中切出，如 [MyStream粤语]
+MyStream = { exact = ["mystream-hd"], weak = ["MS"] }
 
 # 删除内置词条
 [remove]
@@ -90,12 +86,19 @@ tags = ["HD"]
 [[pattern]]
 regex = '第(?P<episode>\d+)回'
 
-# 字幕组自定义规则
+# 已知字幕组词典（仅用于组名识别与归一化）
 [[group]]
-name       = "我的字幕组"
-forms      = ["MySub"]                                     # 识别用的其他写法
-pattern    = [{ regex = '数码重映第(?P<episode>\d+)集' }]   # 本组集数规则，优先于通用规则
-separators = [" :: "]                                      # 本组额外的分隔符
+name  = "我的字幕组"
+forms = ["MySub"]
+
+# 条件额外规则（识别词命中括号切出的块时叠加，语法与通用层一致）
+[[rule]]
+match      = ["我的字幕组", "MySub"]
+separators = [" :: "]
+
+[[rule.pattern]]
+regex   = '数码重映第(?P<episode>\d+)集'
+extract = true
 ```
 
 完整语法见 [rules/common.toml](rules/common.toml) 和 [rules/group_profiles.toml](rules/group_profiles.toml)。正则使用 Go 标准库 `regexp`（RE2 语法，不支持反向引用与环视）。

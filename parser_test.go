@@ -57,7 +57,6 @@ func TestParse(t *testing.T) {
 			wantRes:         "1080p",
 			wantSource:      "WebRip",
 			wantEp:          26,
-			wantSeason:      1,
 			wantSub:         "简繁",
 			wantSubType:     "内封",
 			wantVideoCodecs: []string{"HEVC", "10bit"},
@@ -72,7 +71,6 @@ func TestParse(t *testing.T) {
 			wantTitleEN: "Summer Time Rendering",
 			wantRes:     "1080p",
 			wantEp:      11,
-			wantSeason:  1,
 			wantSub:     "繁日",
 			wantSubType: "双语",
 		},
@@ -87,7 +85,6 @@ func TestParse(t *testing.T) {
 			wantSource:      "Baha",
 			wantContainer:   "MP4",
 			wantEp:          9,
-			wantSeason:      1,
 			wantSub:         "繁",
 			wantVideoCodecs: []string{"AVC"},
 			wantAudioCodecs: []string{"AAC"},
@@ -102,7 +99,6 @@ func TestParse(t *testing.T) {
 			wantRes:         "1080p",
 			wantContainer:   "MP4",
 			wantEp:          747,
-			wantSeason:      1,
 			wantYear:        2023,
 			wantSub:         "简日",
 			wantVideoCodecs: []string{"AVC"},
@@ -116,7 +112,6 @@ func TestParse(t *testing.T) {
 			wantTitleEN:     "NieR Automata Ver1.1a",
 			wantRes:         "1080p",
 			wantEp:          2,
-			wantSeason:      1,
 			wantSub:         "简日",
 			wantSubType:     "双语",
 			wantVideoCodecs: []string{"AVC"},
@@ -131,7 +126,6 @@ func TestParse(t *testing.T) {
 			wantRes:     "1080p",
 			wantSource:  "WEB-DL",
 			wantEp:      33,
-			wantSeason:  1,
 		},
 		{
 			name:          "极影字幕社 - 天国大魔境",
@@ -143,7 +137,6 @@ func TestParse(t *testing.T) {
 			wantRes:       "720p",
 			wantContainer: "MP4",
 			wantEp:        5,
-			wantSeason:    1,
 			wantSub:       "简",
 		},
 		{
@@ -155,7 +148,6 @@ func TestParse(t *testing.T) {
 			wantTitleEN: "Sugar Apple Fairy Tale",
 			wantRes:     "1080p",
 			wantEp:      13,
-			wantSeason:  1,
 			wantSub:     "简日",
 		},
 		{
@@ -168,7 +160,6 @@ func TestParse(t *testing.T) {
 			wantSource:    "Baha",
 			wantContainer: "MP4",
 			wantEp:        2,
-			wantSeason:    1,
 			wantSub:       "繁",
 		},
 		{
@@ -180,7 +171,6 @@ func TestParse(t *testing.T) {
 			wantTitleEN:     "Shuumatsu Torein Dokoe Iku",
 			wantRes:         "1080p",
 			wantEp:          12,
-			wantSeason:      1,
 			wantSub:         "简繁日",
 			wantSubType:     "内封",
 			wantVideoCodecs: []string{"HEVC", "10bit"},
@@ -205,7 +195,6 @@ func TestParse(t *testing.T) {
 			wantRes:     "1080p",
 			wantSource:  "WebRip",
 			wantEp:      1,
-			wantSeason:  1,
 			wantSub:     "简繁",
 			wantSubType: "内封",
 		},
@@ -263,7 +252,6 @@ func TestParse(t *testing.T) {
 			wantRes:       "1080p",
 			wantContainer: "MP4",
 			wantEp:        1071,
-			wantSeason:    1,
 			wantSub:       "简日",
 		},
 		{
@@ -275,7 +263,6 @@ func TestParse(t *testing.T) {
 			wantTitleJP:     "ぬきたし THE ANIMATION",
 			wantRes:         "1080p",
 			wantEp:          6,
-			wantSeason:      1,
 			wantSub:         "简繁",
 			wantSubType:     "SRT",
 			wantVideoCodecs: []string{"AVC"},
@@ -290,7 +277,6 @@ func TestParse(t *testing.T) {
 			wantRes:       "1080p",
 			wantContainer: "MP4",
 			wantEp:        8,
-			wantSeason:    1,
 			wantSub:       "简",
 		},
 		{
@@ -304,7 +290,6 @@ func TestParse(t *testing.T) {
 			wantContainer:   "MP4",
 			wantYear:        2018,
 			wantEp:          2,
-			wantSeason:      1,
 			wantSub:         "繁日",
 			wantVideoCodecs: []string{"AVC"},
 			wantAudioCodecs: []string{"AAC"},
@@ -317,7 +302,6 @@ func TestParse(t *testing.T) {
 			wantTitleZH: "安達與島村",
 			wantRes:     "1080p",
 			wantEp:      2,
-			wantSeason:  1,
 			wantSub:     "繁",
 		},
 		{
@@ -330,7 +314,6 @@ func TestParse(t *testing.T) {
 			wantRes:        "1080p",
 			wantSource:     "WebRip",
 			wantEp:         4,
-			wantSeason:     1,
 			wantSub:        "简繁日",
 			wantCollection: false,
 			wantVersion:    2,
@@ -344,7 +327,6 @@ func TestParse(t *testing.T) {
 			wantTitleZH:      "安達與島村",
 			wantRes:          "1080p",
 			wantEp:           0,
-			wantSeason:       1,
 			wantSub:          "繁",
 			wantCollection:   true,
 			wantEpisodeStart: 1,
@@ -390,7 +372,6 @@ func TestParse(t *testing.T) {
 			wantTitleEN:      "Legend of the Galactic Heroes",
 			wantContainer:    "MKV",
 			wantEp:           0,
-			wantSeason:       1,
 			wantSub:          "繁",
 			wantSubType:      "外挂",
 			wantCollection:   true,
@@ -407,7 +388,6 @@ func TestParse(t *testing.T) {
 			wantRes:          "720p",
 			wantContainer:    "MP4",
 			wantEp:           0,
-			wantSeason:       1,
 			wantSub:          "繁",
 			wantCollection:   true,
 			wantEpisodeStart: 1,
@@ -421,7 +401,6 @@ func TestParse(t *testing.T) {
 			wantTitleEN:      "Vivy -Fluorite Eye's Song-",
 			wantRes:          "720p",
 			wantEp:           0,
-			wantSeason:       1,
 			wantSub:          "简",
 			wantCollection:   true,
 			wantEpisodeStart: 1,
@@ -458,7 +437,6 @@ func TestParse(t *testing.T) {
 			wantSource:       "WebRip",
 			wantEp:           0,
 			wantPoint5:       false,
-			wantSeason:       1,
 			wantCollection:   true,
 			wantEpisodeStart: 1,
 			wantEpisodeEnd:   24,
@@ -486,7 +464,6 @@ func TestParse(t *testing.T) {
 			wantRes:       "1080p",
 			wantContainer: "MKV",
 			wantEp:        28,
-			wantSeason:    1,
 		},
 		{
 			name:            "英文 BT 点分隔发布",
@@ -511,7 +488,6 @@ func TestParse(t *testing.T) {
 			wantRes:         "1080p",
 			wantContainer:   "MKV",
 			wantEp:          5,
-			wantSeason:      1,
 			wantVideoCodecs: []string{"10bit", "HEVC"},
 			wantAudioCodecs: []string{"FLAC"},
 		},
@@ -577,7 +553,7 @@ func TestParse(t *testing.T) {
 			if info.Point5 != tt.wantPoint5 {
 				t.Errorf("Point5 = %v, want %v", info.Point5, tt.wantPoint5)
 			}
-			if tt.wantSeason != 0 && info.Season != tt.wantSeason {
+			if info.Season != tt.wantSeason {
 				t.Errorf("Season = %d, want %d", info.Season, tt.wantSeason)
 			}
 			if tt.wantSub != "" && info.Sub() != tt.wantSub {
@@ -592,7 +568,7 @@ func TestParse(t *testing.T) {
 			if info.Collection != tt.wantCollection {
 				t.Errorf("Collection = %v, want %v", info.Collection, tt.wantCollection)
 			}
-			if tt.wantVersion != 0 && info.Version != tt.wantVersion {
+			if info.Version != tt.wantVersion {
 				t.Errorf("Version = %d, want %d", info.Version, tt.wantVersion)
 			}
 			if tt.wantEpisodeStart != 0 && info.EpisodeStart != tt.wantEpisodeStart {
@@ -612,10 +588,10 @@ func TestParse(t *testing.T) {
 }
 
 func TestEdgeCases(t *testing.T) {
-	if got := Parse(""); got.Season != 1 || got.Version != 1 || got.Title != "" {
+	if got := Parse(""); got.Season != 0 || got.Version != 0 || got.Title != "" {
 		t.Errorf("empty input unexpected: %+v", got)
 	}
-	if got := Parse("   \n\t  "); got.Season != 1 || got.Version != 1 || got.Title != "" {
+	if got := Parse("   \n\t  "); got.Season != 0 || got.Version != 0 || got.Title != "" {
 		t.Errorf("whitespace input unexpected: %+v", got)
 	}
 	// 未闭合括号不 panic
@@ -690,7 +666,7 @@ func ExampleParse() {
 	meta := Parse("[LoliHouse] 2.5次元的诱惑 / 2.5-jigen no Ririsa - 01 [WebRip 1080p HEVC-10bit AAC][简繁内封字幕]")
 	fmt.Printf("%s | %s | S%02dE%02d | %s\n", meta.Group(), meta.Title, meta.Season, meta.Episode, meta.Resolution)
 	// Output:
-	// LoliHouse | 2.5次元的诱惑 | S01E01 | 1080p
+	// LoliHouse | 2.5次元的诱惑 | S00E01 | 1080p
 }
 
 var benchTitles = []string{

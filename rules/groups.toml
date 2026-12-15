@@ -1,5 +1,4 @@
-# 已知字幕组：只写 name 时仅用于识别字幕组。
-# 需要自定义规则（集数规则 / 分隔符）的字幕组写在 group_profiles.toml。
+# 已知字幕组与未收录字幕组后缀启发式
 
 group = [
   { name = "LoliHouse" }, { name = "SweetSub" }, { name = "GM-Team" }, { name = "Prejudice-Studio" },
@@ -23,4 +22,12 @@ group = [
   { name = "SW字幕组" }, { name = "澄空学园" }, { name = "华盟字幕社" }, { name = "诸神字幕组" },
   { name = "雪飘工作室" }, { name = "❀拨雪寻春❀" }, { name = "夜莺家族" }, { name = "YYQ字幕组" },
   { name = "丸子家族" }, { name = "六四位元字幕组" },
+]
+
+[group_hint]
+suffixes = [
+  "字幕组", "字幕組", "字幕社", "汉化组", "漢化組",
+  "压制部", "壓製部", "手抄部", "制作组", "製作組",
+  "工作室", "练习组", "練習組", "烤肉架",
+  "raws", "sub", "subs",
 ]

@@ -18,7 +18,8 @@ type Compiled struct {
 	noisePrefixes   []string
 	noiseContains   []string
 	noiseRegex      []*regexp.Regexp
-	compoundPieces  []CompoundPiece
+	extractRegex    []*regexp.Regexp // 分词阶段可精确提取的正则（noise.extract.regex + pattern.extract），前缀锚定 ^(?i:...)
+	exactWords      []string         // 所有精确（非 StrictContext）词条，小写、按长度降序
 	subLangOrder    map[string]int
 	subTypePriority map[string]int
 	patterns        []*Pattern
@@ -37,23 +38,30 @@ func compile(cfg *Config) (*Compiled, error) {
 		groups:          make(map[string]string),
 		groupSuffixes:   lowerAll(cfg.GroupHint.Suffixes),
 		noiseBlocks:     make(map[string]bool),
-		noisePrefixes:   cfg.Noise.Prefix,
-		noiseContains:   cfg.Noise.Contains,
+		noisePrefixes:   cfg.Noise.Block.Prefix,
+		noiseContains:   cfg.Noise.Block.Contains,
 		subLangOrder:    make(map[string]int),
 		subTypePriority: make(map[string]int),
 	}
 
 	lex := &cfg.Lexicon
 
-	// 1. 字段词表：标准值和每个写法都指向同一个词条
+	// 1. 字段词表：每个词条自带 exact（确定）与 weak（不确定）写法
 	for _, name := range fieldNames {
 		kind := fieldKinds[name]
 		values := lex.values(name)
 		for i, value := range values {
-			entry := DictEntry{Kind: kind, Values: []Value{{Kind: kind, Norm: value}}}
-			c.addForm(value, entry)
-			for _, form := range (*lex.field(name))[value] {
-				c.addForm(form, entry)
+			forms := (*lex.field(name))[value]
+			exactEntry := DictEntry{Kind: kind, Values: []Value{{Kind: kind, Norm: value}}}
+			weakEntry := DictEntry{Kind: kind, Values: exactEntry.Values, StrictContext: true}
+			if !forms.hasWeak(value) {
+				c.addForm(value, exactEntry)
+			}
+			for _, f := range forms.Exact {
+				c.addForm(f, exactEntry)
+			}
+			for _, f := range forms.Weak {
+				c.addForm(f, weakEntry)
 			}
 			switch kind {
 			case KindSubLang:
@@ -79,30 +87,40 @@ func compile(cfg *Config) (*Compiled, error) {
 		c.addForm(form, DictEntry{Kind: primaryKind(values), Values: values})
 	}
 
-	// 3. 噪声词与噪声正则
-	for _, src := range cfg.Noise.Regex {
-		re, err := regexp.Compile(`^(?i:` + src + `)$`)
-		if err != nil {
-			return nil, fmt.Errorf("noise.regex %q: %w", src, err)
-		}
-		c.noiseRegex = append(c.noiseRegex, re)
-	}
-	for _, n := range cfg.Noise.Exact {
-		c.addForm(n, DictEntry{Kind: KindNoise})
+	// 3. 噪声（按整块 / 可提取 / 弱词三层编译）与可提取正则
+	for _, n := range cfg.Noise.Block.Exact {
 		c.noiseBlocks[strings.ToLower(n)] = true
 	}
-
-	// 4. tagged：给已有词条加上"只在括号内或锚点之后生效"的限制
-	for _, w := range lex.Tagged {
-		e, ok := c.dict[strings.ToLower(w)]
-		if !ok {
-			return nil, fmt.Errorf("lexicon.tagged: %q is not in the lexicon", w)
+	for _, src := range cfg.Noise.Extract.Regex {
+		fullRe, err := regexp.Compile(`^(?i:` + src + `)$`)
+		if err != nil {
+			return nil, fmt.Errorf("noise.extract.regex %q: %w", src, err)
 		}
-		e.StrictContext = true
-		c.dict[strings.ToLower(w)] = e
+		prefixRe, err := regexp.Compile(`^(?i:` + src + `)`)
+		if err != nil {
+			return nil, fmt.Errorf("noise.extract.regex %q: %w", src, err)
+		}
+		c.noiseRegex = append(c.noiseRegex, fullRe)
+		c.extractRegex = append(c.extractRegex, prefixRe)
+	}
+	for _, n := range cfg.Noise.Extract.Words {
+		c.addForm(n, DictEntry{Kind: KindNoise})
+	}
+	for _, n := range cfg.Noise.Weak.Words {
+		c.addForm(n, DictEntry{Kind: KindNoise, StrictContext: true})
+	}
+	for _, p := range c.patterns {
+		if !p.Extract {
+			continue
+		}
+		prefixRe, err := regexp.Compile(`^(?i:` + p.Source + `)`)
+		if err != nil {
+			return nil, fmt.Errorf("pattern %q extract regex: %w", p.ID, err)
+		}
+		c.extractRegex = append(c.extractRegex, prefixRe)
 	}
 
-	// 5. 已知字幕组（规范名 + 写法）
+	// 4. 已知字幕组（规范名 + 写法）
 	for _, g := range cfg.Groups {
 		c.groups[strings.ToLower(g.Name)] = g.Name
 		for _, f := range g.Forms {
@@ -110,13 +128,17 @@ func compile(cfg *Config) (*Compiled, error) {
 		}
 	}
 
-	if err := c.compileGlued(lex.Glued, cfg.Noise.Fillers); err != nil {
-		return nil, err
+	// 5. 精确切词表（非 StrictContext 词条，长的优先）
+	for form, entry := range c.dict {
+		if !entry.StrictContext {
+			c.exactWords = append(c.exactWords, form)
+		}
 	}
+	sortLongerFirst(c.exactWords)
 
 	// 6. 分隔符：长的优先
 	c.separators = appendUnique(nil, cfg.Separators...)
-	sort.Slice(c.separators, func(i, j int) bool { return longerFirst(c.separators[i], c.separators[j]) })
+	sortLongerFirst(c.separators)
 	return c, nil
 }
 
@@ -146,23 +168,8 @@ func primaryKind(vals []Value) TokenKind {
 	return KindUnknown
 }
 
-// compileGlued 连写切片表：glued 清单里的词（必须已在词表中）加上噪声填充字，长的优先
-func (c *Compiled) compileGlued(glued, fillers []string) error {
-	for _, w := range glued {
-		e, ok := c.dict[strings.ToLower(w)]
-		if !ok || len(e.Values) != 1 {
-			return fmt.Errorf("lexicon.glued: %q must be a single-value word in the lexicon", w)
-		}
-		c.compoundPieces = append(c.compoundPieces, CompoundPiece{Text: strings.ToLower(w), Kind: e.Kind, Norm: e.Values[0].Norm})
-	}
-	for _, f := range fillers {
-		c.compoundPieces = append(c.compoundPieces, CompoundPiece{Text: strings.ToLower(f), Kind: KindNoise})
-	}
-	// 长的优先，保证 "简繁日" 先于 "简" 被尝试
-	sort.Slice(c.compoundPieces, func(i, j int) bool {
-		return longerFirst(c.compoundPieces[i].Text, c.compoundPieces[j].Text)
-	})
-	return nil
+func sortLongerFirst(list []string) {
+	sort.Slice(list, func(i, j int) bool { return longerFirst(list[i], list[j]) })
 }
 
 // longerFirst 排序规则：长度降序，等长按字典序（保证结果确定）

@@ -68,12 +68,12 @@ func Select(rules *ruleset.Compiled, bag *annotator.CandidateBag, res *Result) {
 		res.Episode = best.Value
 		res.EpisodeRaw = best.Raw
 		res.Point5 = best.Point5
-		if best.Version > 1 {
+		if best.Version > 0 {
 			res.Version = best.Version
 		}
 	}
 	for _, e := range bag.Episodes {
-		if e.Version > 1 && res.Version == 0 {
+		if e.Version > 0 && res.Version == 0 {
 			res.Version = e.Version
 		}
 		res.Tags = appendUnique(res.Tags, e.Tag)

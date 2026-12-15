@@ -5,24 +5,41 @@ import "strings"
 // Merge 将 src 叠加到 dst（src 优先）：
 //   - [remove] 先从 dst 删除指定词条
 //   - 词条按 (字段, 标准值) 整条替换，组合词按写法替换
-//   - tagged / glued / 噪声 / 字幕组后缀等列表追加去重
-//   - 集数规则按 id 替换，分隔符追加去重，字幕组规则按 name 整份替换
+//   - 噪声 / 字幕组后缀 / 分隔符等列表追加去重
+//   - 集数规则按 id 替换，已知字幕组按 name 替换，条件规则按 id 替换（无 id 追加）
 func Merge(dst, src *Config) {
+	mergeRuleSpec(&dst.RuleSpec, &src.RuleSpec, false)
+	dst.GroupHint.Suffixes = appendUnique(dst.GroupHint.Suffixes, src.GroupHint.Suffixes...)
+
+	for _, g := range src.Groups {
+		replaceOrAppend(&dst.Groups, g, func(x GroupDef) bool { return strings.EqualFold(x.Name, g.Name) })
+	}
+	for _, rp := range src.Rules {
+		if rp.ID == "" {
+			dst.Rules = append(dst.Rules, rp)
+			continue
+		}
+		replaceOrAppend(&dst.Rules, rp, func(x RuleProfile) bool { return x.ID == rp.ID })
+	}
+}
+
+// applyRule 将命中的条件规则叠加到通用层副本之上（新增集数规则排在通用规则之前）
+func applyRule(dst *Config, rp *RuleProfile) {
+	mergeRuleSpec(&dst.RuleSpec, &rp.RuleSpec, true)
+}
+
+func mergeRuleSpec(dst, src *RuleSpec, prependNewPatterns bool) {
 	removeEntries(&dst.Lexicon, src.Remove)
 	mergeLexicon(&dst.Lexicon, &src.Lexicon)
 
-	dst.Noise.Exact = appendUnique(dst.Noise.Exact, src.Noise.Exact...)
-	dst.Noise.Prefix = appendUnique(dst.Noise.Prefix, src.Noise.Prefix...)
-	dst.Noise.Contains = appendUnique(dst.Noise.Contains, src.Noise.Contains...)
-	dst.Noise.Fillers = appendUnique(dst.Noise.Fillers, src.Noise.Fillers...)
-	dst.Noise.Regex = appendUnique(dst.Noise.Regex, src.Noise.Regex...)
-	dst.GroupHint.Suffixes = appendUnique(dst.GroupHint.Suffixes, src.GroupHint.Suffixes...)
-	dst.Patterns = mergePatterns(dst.Patterns, src.Patterns)
+	dst.Noise.Block.Exact = appendUnique(dst.Noise.Block.Exact, src.Noise.Block.Exact...)
+	dst.Noise.Block.Prefix = appendUnique(dst.Noise.Block.Prefix, src.Noise.Block.Prefix...)
+	dst.Noise.Block.Contains = appendUnique(dst.Noise.Block.Contains, src.Noise.Block.Contains...)
+	dst.Noise.Extract.Regex = appendUnique(dst.Noise.Extract.Regex, src.Noise.Extract.Regex...)
+	dst.Noise.Extract.Words = appendUnique(dst.Noise.Extract.Words, src.Noise.Extract.Words...)
+	dst.Noise.Weak.Words = appendUnique(dst.Noise.Weak.Words, src.Noise.Weak.Words...)
+	dst.Patterns = mergePatterns(dst.Patterns, src.Patterns, prependNewPatterns)
 	dst.Separators = appendUnique(dst.Separators, src.Separators...)
-
-	for _, g := range src.Groups {
-		replaceOrAppend(&dst.Groups, g, func(x GroupProfile) bool { return strings.EqualFold(x.Name, g.Name) })
-	}
 }
 
 func mergeLexicon(dst, src *Lexicon) {
@@ -33,7 +50,7 @@ func mergeLexicon(dst, src *Lexicon) {
 		d := dst.field(name)
 		for _, value := range src.values(name) {
 			if *d == nil {
-				*d = map[string][]string{}
+				*d = map[string]EntryForms{}
 			}
 			if _, exists := (*d)[value]; !exists {
 				dst.order[name] = append(dst.order[name], value)
@@ -47,45 +64,60 @@ func mergeLexicon(dst, src *Lexicon) {
 		}
 		dst.Combo[form] = values
 	}
-	dst.Tagged = appendUnique(dst.Tagged, src.Tagged...)
-	dst.Glued = appendUnique(dst.Glued, src.Glued...)
 }
 
-// removeEntries 删除词条，连同它的写法一起从 tagged / glued 中移除
+// removeEntries 删除词条
 func removeEntries(lex *Lexicon, remove map[string][]string) {
 	for field, values := range remove {
 		for _, v := range values {
 			if field == "combo" {
 				delete(lex.Combo, v)
-				lex.Tagged, lex.Glued = without(lex.Tagged, v), without(lex.Glued, v)
 				continue
 			}
-			m := *lex.field(field)
-			for _, form := range append([]string{v}, m[v]...) {
-				lex.Tagged, lex.Glued = without(lex.Tagged, form), without(lex.Glued, form)
-			}
-			delete(m, v)
+			delete(*lex.field(field), v)
 		}
 	}
 }
 
-// mergePatterns 带 id 的模板按 id 替换（disable = true 可关闭内置模板），无 id 的追加
-func mergePatterns(dst, src []PatternDef) []PatternDef {
+// mergePatterns 带 id 的模板按 id 替换（disable = true 可关闭内置模板）；
+// 新增模板在 prependNew=true 时插到前面（条件规则优先于通用规则），否则追加到末尾。
+func mergePatterns(dst, src []PatternDef, prependNew bool) []PatternDef {
+	var prepended []PatternDef
 	for _, p := range src {
-		if p.ID == "" {
-			dst = append(dst, p)
-			continue
+		if p.ID != "" {
+			if replaceExisting(dst, p, func(x PatternDef) bool { return x.ID == p.ID }) {
+				continue
+			}
 		}
-		replaceOrAppend(&dst, p, func(x PatternDef) bool { return x.ID == p.ID })
+		if prependNew {
+			prepended = append(prepended, p)
+		} else {
+			dst = append(dst, p)
+		}
+	}
+	if len(prepended) > 0 {
+		dst = append(prepended, dst...)
 	}
 	return dst
 }
 
-// clone 深拷贝 Config（用于在通用层之上叠加特定规则）
-func (c *Config) clone() *Config {
+// cloneBase 深拷贝基础层（不含条件规则列表），用于叠加命中的条件规则
+func (c *Config) cloneBase() *Config {
 	out := &Config{}
-	Merge(out, c)
+	mergeRuleSpec(&out.RuleSpec, &c.RuleSpec, false)
+	out.GroupHint.Suffixes = appendUnique(out.GroupHint.Suffixes, c.GroupHint.Suffixes...)
+	out.Groups = append(out.Groups, c.Groups...)
 	return out
+}
+
+func replaceExisting[T any](list []T, item T, same func(T) bool) bool {
+	for i := range list {
+		if same(list[i]) {
+			list[i] = item
+			return true
+		}
+	}
+	return false
 }
 
 func replaceOrAppend[T any](list *[]T, item T, same func(T) bool) {
@@ -105,17 +137,6 @@ func appendUnique(dst []string, src ...string) []string {
 		}
 	}
 	return dst
-}
-
-// without 去掉列表中（大小写无关）等于 s 的项
-func without(list []string, s string) []string {
-	var out []string
-	for _, v := range list {
-		if !strings.EqualFold(v, s) {
-			out = append(out, v)
-		}
-	}
-	return out
 }
 
 func containsFold(list []string, s string) bool {

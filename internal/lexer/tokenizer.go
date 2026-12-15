@@ -1,24 +1,35 @@
 package lexer
 
 import (
+	"regexp"
 	"strings"
 	"unicode/utf8"
 
 	"github.com/shinonomeow/AniTitleParser/internal/ruleset"
 )
 
-// Tokenize 两级切分：先按括号切成块（Block），再把每个块切成词元（Token）
+// Tokenize 两步切分：
+//  1. 按括号切块（Block）
+//  2. 从非块级噪声的块内提取可精确匹配的正则与词条，切分成独立词元（Token）
 func Tokenize(doc *Document, s string, rules *ruleset.Compiled) {
+	SplitBlocks(doc, s)
+	TokenizeBlocks(doc, rules)
+}
+
+// SplitBlocks 第一步：按括号（[] 【】 () （） {}）做纯结构切块，不依赖任何规则
+func SplitBlocks(doc *Document, s string) {
 	splitBlocks(doc, s)
+}
+
+// TokenizeBlocks 第二步：用选定的规则对每个块执行块内精确提取切词
+func TokenizeBlocks(doc *Document, rules *ruleset.Compiled) {
 	for bi := range doc.Blocks {
 		b := &doc.Blocks[bi]
 		b.TokStart = len(doc.Tokens)
-		splitTokens(doc, bi, rules.Separators())
+		splitExact(doc, bi, rules)
 		b.TokEnd = len(doc.Tokens)
 	}
 }
-
-// --- 第一级：按括号切块 ---
 
 var brackets = map[rune]struct {
 	close rune
@@ -91,157 +102,87 @@ func addBlock(doc *Document, s string, start, end int, kind BracketKind) {
 	doc.Blocks = append(doc.Blocks, Block{Raw: s[start:end], Start: start, End: end, Bracket: kind, Role: role})
 }
 
-// --- 第二级：块内切词元 ---
-
-// splitTokens 按空白与分隔符切词元，并记录每个词元前面是什么分隔符
-func splitTokens(doc *Document, bi int, separators []string) {
+// splitExact 从块内提取可精确匹配的正则与字面词条（正则优先于字面词），前后剩余部分各自成词元
+func splitExact(doc *Document, bi int, rules *ruleset.Compiled) {
 	b := &doc.Blocks[bi]
-	b.DotMode = isDotStyle(b.Raw, b.Enclosed())
 	raw := b.Raw
-
-	start := -1        // 当前词元起点，-1 表示不在词元中
-	delim := DelimNone // 当前词元前的分隔符
-	spaces := 0        // 当前词元前的连续空白数
-	emit := func(end int) {
-		if start >= 0 && start < end {
-			d := delim
-			if d == DelimNone && spaces > 0 {
-				d = DelimSpace
-			}
-			text := raw[start:end]
-			doc.Tokens = append(doc.Tokens, Token{
-				Text: text, Start: b.Start + start, End: b.Start + end, BlockIdx: bi,
-				DelimPrev: d, MultiSpace: d == DelimSpace && spaces >= 2,
-				Script: AnalyzeScript(text),
-			})
-			delim, spaces = DelimNone, 0
-		}
-		start = -1
+	if b.Enclosed() && rules.IsNoiseBlock(raw) {
+		addToken(doc, bi, b.Start, raw, 0, len(raw))
+		return
 	}
 
+	low := strings.ToLower(raw)
+	if len(low) != len(raw) {
+		addToken(doc, bi, b.Start, raw, 0, len(raw))
+		return
+	}
+
+	extractRegex := rules.ExtractRegex()
+	exactWords := rules.ExactWords()
+
+	plainStart := 0
 	for i := 0; i < len(raw); {
-		if n := separatorAt(raw, i, separators); n > 0 {
-			emit(i)
-			delim, spaces = DelimSep, 0
+		if n := matchExtractAt(raw, low, i, extractRegex, exactWords); n > 0 {
+			addToken(doc, bi, b.Start, raw, plainStart, i)
+			addToken(doc, bi, b.Start, raw, i, i+n)
 			i += n
+			plainStart = i
 			continue
 		}
-		r, size := utf8.DecodeRuneInString(raw[i:])
-		if strings.ContainsRune("。！？", r) {
-			// 句末标点留在左边的词里，并结束这个词（"死了。Season 2" 拆成 "死了。" 和 "Season"）
-			if start < 0 {
-				start = i
-			}
-			i += size
-			emit(i)
-			spaces = 1
-			continue
-		}
-		switch d := delimiterAt(raw, i, r, start >= 0, b.DotMode); d {
-		case DelimNone: // 普通字符
-			if start < 0 {
-				start = i
-			}
-		case DelimSpace:
-			emit(i)
-			spaces++
-		default:
-			emit(i)
-			if delim == DelimNone {
-				delim = d
-			}
-			spaces = 0
-		}
+		_, size := utf8.DecodeRuneInString(raw[i:])
 		i += size
 	}
-	emit(len(raw))
+	addToken(doc, bi, b.Start, raw, plainStart, len(raw))
 }
 
-// separatorAt 位置 i 是否以某个分隔符开头，返回其长度（0 表示不是）。
-// 夹在两个数字之间的 "/" 是分数（乱马 1/2），不算分隔符
-func separatorAt(raw string, i int, separators []string) int {
-	for _, sep := range separators {
-		if strings.HasPrefix(raw[i:], sep) {
-			if sep == "/" && betweenDigits(raw, i) {
-				return 0
-			}
-			return len(sep)
+// matchExtractAt 在位置 i 依次尝试精确正则与精确词条（ASCII 端需满足字母/数字边界）
+func matchExtractAt(raw, low string, i int, extractRegex []*regexp.Regexp, exactWords []string) int {
+	for _, re := range extractRegex {
+		loc := re.FindStringIndex(raw[i:])
+		if loc == nil || loc[1] == 0 {
+			continue
+		}
+		if hasBoundary(raw, i, i+loc[1]) {
+			return loc[1]
+		}
+	}
+	for _, w := range exactWords {
+		if strings.HasPrefix(low[i:], w) && hasBoundary(low, i, i+len(w)) {
+			return len(w)
 		}
 	}
 	return 0
 }
 
-// delimiterAt 判断位置 i 的字符 r 是否是分隔符，返回分隔符类型（DelimNone 表示普通字符）
-func delimiterAt(raw string, i int, r rune, inToken, dotMode bool) DelimKind {
-	switch r {
-	case ' ', '\t', '　':
-		return DelimSpace
-	case '_':
-		return DelimUnder
-	case '+', '&':
-		return DelimOther
-	case '~':
-		if betweenDigits(raw, i) { // 01~12 保持为一个词元
-			return DelimNone
-		}
-		return DelimTilde
-	case '-':
-		// 只有独立的 " - " 或 " -05" 才是分隔符；WEB-DL、Re-Zero 里的连字符属于词内
-		if i > 0 && !isSpace(raw[i-1]) {
-			return DelimNone
-		}
-		if i+1 >= len(raw) || isSpace(raw[i+1]) || (!inToken && IsASCIIDigit(raw[i+1])) {
-			return DelimDash
-		}
-	case '.':
-		// 点分隔风格（Title.S01E01.1080p）里点号当空格，但保留 H.264 与 5.1 / 17.5 这类小数
-		if dotMode && !keepDot(raw, i) {
-			return DelimSpace
-		}
-	}
-	return DelimNone
-}
-
-// isDotStyle 是否为 BT 常见的点分隔风格：没有空格，点号足够多（且不是日期）
-func isDotStyle(raw string, enclosed bool) bool {
-	if strings.Contains(raw, " ") {
+func hasBoundary(s string, start, end int) bool {
+	if isASCIIAlnum(s[start]) && start > 0 && isASCIIAlnum(s[start-1]) {
 		return false
 	}
-	if _, isDate := IsReleaseDateFormat(raw); isDate {
+	if isASCIIAlnum(s[end-1]) && end < len(s) && isASCIIAlnum(s[end]) {
 		return false
 	}
-	if enclosed {
-		return strings.Count(raw, ".") >= 2
-	}
-	return strings.Count(raw, ".") >= 3
+	return true
 }
 
-// keepDot 点号是否属于词内：
-//   - H.264 / x.265
-//   - 独立的短小数 2.0 / 17.5：点两边都是纯数字，左边数字前不是字母，右边 1~2 位数字后也不是字母
-//     （所以 E28.1080p、H264.10bit 会被拆开）
-func keepDot(raw string, i int) bool {
-	if i == 0 || i+1 >= len(raw) || !IsASCIIDigit(raw[i+1]) {
-		return false
+func addToken(doc *Document, bi, blockStart int, raw string, start, end int) {
+	for start < end && isSpace(raw[start]) {
+		start++
 	}
-	switch raw[i-1] {
-	case 'H', 'h', 'X', 'x':
-		return true
+	for end > start && isSpace(raw[end-1]) {
+		end--
 	}
-	left := i
-	for left > 0 && IsASCIIDigit(raw[left-1]) {
-		left--
+	if start >= end {
+		return
 	}
-	right := i + 1
-	for right < len(raw) && IsASCIIDigit(raw[right]) {
-		right++
-	}
-	return left < i && (left == 0 || !IsASCIILetter(raw[left-1])) &&
-		right-i-1 <= 2 && (right == len(raw) || !IsASCIILetter(raw[right]))
+	text := raw[start:end]
+	doc.Tokens = append(doc.Tokens, Token{
+		Text:     text,
+		Start:    blockStart + start,
+		End:      blockStart + end,
+		BlockIdx: bi,
+		Script:   AnalyzeScript(text),
+	})
 }
 
-func betweenDigits(s string, i int) bool {
-	return i > 0 && i+1 < len(s) && IsASCIIDigit(s[i-1]) && IsASCIIDigit(s[i+1])
-}
-
-func isSpace(b byte) bool { return b == ' ' || b == '\t' }
+func isSpace(b byte) bool      { return b == ' ' || b == '\t' }
+func isASCIIAlnum(b byte) bool { return IsASCIILetter(b) || IsASCIIDigit(b) }

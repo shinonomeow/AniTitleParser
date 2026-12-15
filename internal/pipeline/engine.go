@@ -26,20 +26,22 @@ func (e *Engine) Parse(raw string) resolver.Result {
 
 // ParseWithTrace 解析一条标题，并返回每个块、每个词元的标注过程
 func (e *Engine) ParseWithTrace(raw string) (resolver.Result, resolver.Trace) {
-	res := resolver.Result{Season: 1, Version: 1}
+	var res resolver.Result
 	s := lexer.CleanInput(raw)
 	if s == "" {
 		return res, resolver.Trace{Raw: raw, AnchorTokIdx: -1}
 	}
-	res.Season, res.Version = 0, 0
 
-	// 1. 选择规则：通用层 + 命中的字幕组规则
-	rules := e.rules.Select(s)
-	s, res.Container = lexer.StripExtension(s, rules)
-
-	// 2. 切分为块与词元
+	// 1. 剥离扩展名 + 纯括号切块（不依赖条件规则）
+	s, res.Container = lexer.StripExtension(s, e.rules.Base())
 	doc := lexer.NewDocument(raw, s)
-	lexer.Tokenize(doc, s, rules)
+	lexer.SplitBlocks(doc, s)
+
+	// 2. 基于切出的块选择规则：通用层 + 命中的条件额外规则
+	rules := e.rules.Select(doc.BlockTexts())
+
+	// 3. 用最终规则对每个块做块内细切词元
+	lexer.TokenizeBlocks(doc, rules)
 
 	// 3. 各标注器给词元打标签、产出候选
 	bag := &annotator.CandidateBag{}
@@ -54,12 +56,6 @@ func (e *Engine) ParseWithTrace(raw string) (resolver.Result, resolver.Trace) {
 	resolver.Select(rules, bag, &res)
 	resolver.ExtractTitle(doc, rules, &res)
 
-	if res.Season == 0 {
-		res.Season = 1
-	}
-	if res.Version == 0 {
-		res.Version = 1
-	}
 	if res.Collection {
 		res.Episode = 0
 	}

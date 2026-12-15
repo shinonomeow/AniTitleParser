@@ -91,14 +91,34 @@ func Decode(name, data string) (*Config, error) {
 }
 
 func validate(cfg *Config) error {
-	for field := range cfg.Remove {
-		if _, ok := fieldKinds[field]; !ok && field != "combo" {
-			return fmt.Errorf("remove: unknown field %q", field)
-		}
+	if err := validateRemove("remove", cfg.Remove); err != nil {
+		return err
 	}
 	for i, g := range cfg.Groups {
 		if strings.TrimSpace(g.Name) == "" {
 			return fmt.Errorf("group[%d]: missing name", i)
+		}
+	}
+	for i, rp := range cfg.Rules {
+		if len(rp.Match) == 0 {
+			return fmt.Errorf("rule[%d]: missing match", i)
+		}
+		for j, m := range rp.Match {
+			if strings.TrimSpace(m) == "" {
+				return fmt.Errorf("rule[%d].match[%d]: empty term", i, j)
+			}
+		}
+		if err := validateRemove(fmt.Sprintf("rule[%d].remove", i), rp.Remove); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func validateRemove(prefix string, remove map[string][]string) error {
+	for field := range remove {
+		if _, ok := fieldKinds[field]; !ok && field != "combo" {
+			return fmt.Errorf("%s: unknown field %q", prefix, field)
 		}
 	}
 	return nil

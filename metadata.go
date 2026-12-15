@@ -15,12 +15,12 @@ type Metadata struct {
 	TitleEN string `json:"title_en,omitempty"` // 英文/罗马音标题
 
 	// 季度与剧集
-	Season       int    `json:"season"`                  // 季数，默认 1
+	Season       int    `json:"season,omitempty"`        // 季数，未识别时为 0
 	SeasonRaw    string `json:"season_raw,omitempty"`    // 原始季度文本
 	Episode      int    `json:"episode"`                 // 单集集数；合集时为 0
 	EpisodeRaw   string `json:"episode_raw,omitempty"`   // 原始集数文本（如 17.5、04v2）
 	Point5       bool   `json:"point5,omitempty"`        // 是否为 .5 集（特别篇/总集篇）
-	Version      int    `json:"version"`                 // 版本号，默认 1
+	Version      int    `json:"version,omitempty"`       // 版本号，未识别时为 0
 	Collection   bool   `json:"collection,omitempty"`    // 是否为合集
 	EpisodeStart int    `json:"episode_start,omitempty"` // 合集起始集
 	EpisodeEnd   int    `json:"episode_end,omitempty"`   // 合集结束集
@@ -55,8 +55,10 @@ func (m Metadata) String() string {
 	b.Grow(128)
 	b.WriteString("Title: ")
 	b.WriteString(m.Title)
-	b.WriteString(", Season: ")
-	b.WriteString(strconv.Itoa(m.Season))
+	if m.Season > 0 {
+		b.WriteString(", Season: ")
+		b.WriteString(strconv.Itoa(m.Season))
+	}
 	b.WriteString(", Episode: ")
 	b.WriteString(strconv.Itoa(m.Episode))
 	if m.Collection {
@@ -66,7 +68,7 @@ func (m Metadata) String() string {
 		b.WriteString(strconv.Itoa(m.EpisodeEnd))
 		b.WriteByte(')')
 	}
-	if m.Version > 1 {
+	if m.Version > 0 {
 		b.WriteString(", Version: ")
 		b.WriteString(strconv.Itoa(m.Version))
 	}

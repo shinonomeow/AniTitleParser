@@ -148,6 +148,15 @@ func NewDocument(raw, cleaned string) *Document {
 	return &Document{Raw: raw, Cleaned: cleaned}
 }
 
+// BlockTexts 返回所有块的原始文本（供规则选择阶段按识别词匹配）
+func (d *Document) BlockTexts() []string {
+	out := make([]string, len(d.Blocks))
+	for i := range d.Blocks {
+		out[i] = d.Blocks[i].Raw
+	}
+	return out
+}
+
 // SetToken 标注单个词元的语义类型、置信度与原因
 func (d *Document) SetToken(ti int, kind ruleset.TokenKind, conf Confidence, reason string) {
 	tok := &d.Tokens[ti]

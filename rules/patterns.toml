@@ -1,0 +1,137 @@
+# 集数规则（正则）：季度 / 集数 / 合集 / 版本
+#
+# - 整词匹配、大小写不敏感（自动包成 ^(?i:...)$），Go regexp（RE2）语法
+# - 命名分组 = 槽位：season / episode / episode_end / version，内容自动转数字（支持中文数字、2nd、second、Ⅱ）
+# - extract = true：允许分词阶段直接从块内精确提取成独立词元
+# - 按声明顺序尝试，先命中者生效；用户可按 id 覆盖，或写 { id = "...", disable = true } 关闭
+
+# 季 + 集（长的在前，避免 S01E01v2 / S01E05.5 被提前截断）
+# [SubsPlease] Sousou no Frieren - S01E01v2 (1080p)
+[[pattern]]
+id      = "sxe_version"
+regex   = 'S(?P<season>\d{1,2})E(?P<episode>\d+)v(?P<version>\d)'
+extract = true
+
+# [SubsPlease] Tensei Shitara Slime Datta Ken - S03E17.5 (1080p)
+[[pattern]]
+id      = "sxe_half"
+regex   = 'S(?P<season>\d{1,2})E(?P<episode>\d+\.5)'
+extract = true
+
+# [SubGroup] Some Anime S02EP12 [1080p][HEVC]
+[[pattern]]
+id      = "sxe_ep"
+regex   = 'S(?P<season>\d{1,2})EP(?P<episode>\d+)'
+extract = true
+
+# 乱马1/2「らんま1/2」Ranma1/2 2024年版 第3期 S03E09 1080p 日英双语-多国字幕
+[[pattern]]
+id      = "sxe"
+regex   = 'S(?P<season>\d{1,2})E(?P<episode>\d+)'
+extract = true
+
+# 合集
+# [Legend of the Galactic Heroes 银河英雄传说][全110话+外传+剧场版][MKV][外挂繁中]
+[[pattern]]
+id      = "all_eps"
+regex   = '全(?P<episode_end>\d+)[话話集]'
+extract = true
+
+# 大神偷卡门1-4季合集.中字.Carmen.Sandiego.S01-04.Pack
+[[pattern]]
+id      = "season_range"
+regex   = 'S\d{1,2}[-~]S?\d{1,2}'
+kind    = "collection"
+extract = true
+
+# 【喵萌奶茶屋】★04月新番★[Vivy -Fluorite Eye's Song-][01-13END][720p][简体][招募翻译校对]
+[[pattern]]
+id      = "ep_range_end"
+regex   = '第?(?P<episode>\d+)[-~](?P<episode_end>\d+)[话話集]?END'
+tag     = "END"
+extract = true
+
+# [NEST] 愚者之夜 / フールナイト / Fool Night [01-12Fin][NF WEB-DL 1080p AVC AAC][简繁日内封]
+[[pattern]]
+id      = "ep_range_fin"
+regex   = '第?(?P<episode>\d+)[-~](?P<episode_end>\d+)[话話集]?Fin'
+tag     = "Fin"
+extract = true
+
+# 【幻樱字幕组】【青梅竹马绝对不会输的恋爱喜剧 Osamake】【01~12】【BIG5_MP4】【1280X720】【合集】
+[[pattern]]
+id    = "ep_range"
+regex = '第?(?P<episode>\d+)[-~](?P<episode_end>\d+)[话話集]?'
+
+# 季度
+# [GM-Team][国漫][逆天邪神 第2季][Against the Gods Ⅱ][2026][30-35][HEVC][GB][4K]
+[[pattern]]
+id      = "season_zh"
+regex   = '第(?P<season>[一二三四五六七八九十]+|\d+)(?:部分|季|期|部)'
+extract = true
+
+# [绿茶字幕组] 青之箱 第二季 / Ao no Hako S2 [07][WebRip][1080p][简日内嵌]
+[[pattern]]
+id      = "season_s"
+regex   = 'S(?P<season>\d{1,2})'
+extract = true
+
+# [桜都字幕组&7³ACG] 摇曳露营 第3季/ゆるキャン△ SEASON3/Yuru Camp S03 | 01-12+New Anime 01-03 [简繁字幕] BDrip 1080p AV1 OPUS 2.0
+[[pattern]]
+id      = "season_en"
+regex   = '(?:Season|Part)(?P<season>\d{1,2})'
+extract = true
+
+# [樱桃花字幕组]侦探已死 第二季 Tantei wa mou Shindeiru Season 2 - 8 [1080p][简日内嵌]
+[[pattern]]
+id      = "season_en_sp"
+regex   = '(?:Season|Part)[ _](?P<season>\d{1,2})'
+extract = true
+
+# [黒ネズミたち] 杀手旅店 第二季 / Hotel Inhumans 2nd Season - 22 (CR 1920x1080 AVC AAC MKV)
+[[pattern]]
+id      = "season_ordinal"
+regex   = '(?P<season>\d{1,2}(?:st|nd|rd|th)|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)[ _]Season'
+extract = true
+
+# 集数
+# 【极影字幕社】★4月新番 天国大魔境 Tengoku Daimakyou 第05话 GB 720P MP4（字幕社招人内详）
+[[pattern]]
+id      = "ep_zh"
+regex   = '第(?P<episode>[一二三四五六七八九十]+|\d+(?:\.5)?)[话話集]'
+extract = true
+
+# [织梦字幕组][尼尔：机械纪元 NieR Automata Ver1.1a][02集][1080P][AVC][简日双语]
+[[pattern]]
+id      = "ep_unit"
+regex   = '(?P<episode>\d+(?:\.5)?)[话話集](?:v(?P<version>\d))?'
+extract = true
+
+# 【豌豆字幕组】[药屋少女的呢喃（药师少女的独语）/ Kusuriya no Hitorigoto S3][09(57)][简体][1080P][MP4]
+[[pattern]]
+id    = "ep_abs"
+regex = '(?P<episode>\d+(?:\.5)?)\(\d+(?:\.\d+)?\)'
+
+# [MagicStar] 假面骑士Geats / 仮面ライダーギーツ EP33 [WEBDL] [1080p] [TTFC]【生】
+[[pattern]]
+id      = "ep_prefix"
+regex   = 'EP?(?P<episode>\d+(?:\.5)?)(?:v(?P<version>\d))?'
+extract = true
+
+# [ToonsHub] 女友的朋友 / My Girlfriend's Friend - 10v2 [UNCENSORED ADN][1080P][EN][MKV]
+[[pattern]]
+id      = "ep_version"
+regex   = '(?P<episode>\d+(?:\.5)?)v(?P<version>[2-9])'
+extract = true
+
+# [LoliHouse] 关于我转生变成史莱姆这档事 第三季 / Tensei Shitara Slime Datta Ken 3rd Season - 17.5 [WebRip 1080p HEVC-10bit AAC][简繁内封字幕]
+[[pattern]]
+id    = "ep_half"
+regex = '(?P<episode>\d+\.5)'
+
+# 独立版本号
+# [V4版][BlackRabbit] 未来少年柯南 Future Boy Conan (1978) - S01 [Bluray-1080p][Opus 2.0][Dual Audio]
+[[pattern]]
+id      = "version"
+regex   = '(?:修正)?v(?P<version>[2-9])(?:(?:完整)?修正)?版?'
+extract = true

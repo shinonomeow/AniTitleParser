@@ -40,8 +40,13 @@ MyStream = ["mystream-hd"]
 `)
 	writeRule(t, dir, "groups/mine.toml", `
 [[group]]
-name    = "我的测试字幕组"
-pattern = [{ regex = '第(?P<episode>\d+)回' }]
+name = "我的测试字幕组"
+
+[[rule]]
+match = ["我的测试字幕组"]
+[[rule.pattern]]
+regex   = '第(?P<episode>\d+)回'
+extract = true
 `)
 	writeRule(t, dir, "README.txt", "not toml")
 
@@ -63,23 +68,14 @@ func TestRemoveBuiltinEntry(t *testing.T) {
 	}
 }
 
-// 字幕组集数规则只对该组生效
-func TestGroupPattern(t *testing.T) {
-	p := mustNew(t)
-	m := p.Parse("[银色子弹字幕组][名侦探柯南][数码重映第829集 不可思议的少年][TVRIP][简日双语MP4][1080P]")
-	if m.Episode != 829 {
-		t.Errorf("Episode = %d, want 829", m.Episode)
-	}
-	if m := p.Parse("[其他组][名侦探柯南][数码重映第829集][1080P]"); m.Episode == 829 {
-		t.Errorf("group pattern leaked to other group: %+v", m)
-	}
-}
-
-// 字幕组分隔符：切开词元，并把标题按语种分段
+// 条件规则分隔符：命中识别词时才叠加生效，不影响其他标题
 func TestGroupSeparators(t *testing.T) {
 	p := mustNew(t, inline(`
 [[group]]
-name       = "测试组"
+name = "测试组"
+
+[[rule]]
+match      = ["测试组"]
 separators = [" :: "]
 `))
 	m := p.Parse("[测试组] 某番 :: Some Anime - 07 [1080P]")
@@ -96,17 +92,21 @@ func TestRulesErrors(t *testing.T) {
 		"syntax":         "invalid = [toml",
 		"unknown key":    "[noise]\nexactt = [\"x\"]\n",
 		"unknown field":  "[lexicon.codec]\nHEVC = []\n",
-		"entry not list": "[lexicon.video]\nHEVC = { forms = [\"x\"] }\n",
+		"entry bad key":  "[lexicon.video]\nHEVC = { forms = [\"x\"] }\n",
+		"entry bad type": "[lexicon.video]\nHEVC = { weak = 123 }\n",
 		"combo field":    "[lexicon.combo]\nx = { codec = [\"HEVC\"] }\n",
 		"remove field":   "[remove]\ncodec = [\"HEVC\"]\n",
-		"group no name":  "[[group]]\nforms = [\"x\"]\n",
-		"group keep":     "[[group]]\nname = \"x\"\nkeep = [\"y\"]\n",
-		"tagged unknown": "[lexicon]\ntagged = [\"not-a-word\"]\n",
-		"glued unknown":  "[lexicon]\nglued = [\"not-a-word\"]\n",
-		"unknown group":  "[[pattern]]\nregex = '(?P<ep>\\d+)'\n",
-		"bad regex":      "[[pattern]]\nregex = '(?P<episode>\\d+'\n",
-		"no kind":        "[[pattern]]\nregex = 'abc'\n",
-		"bad kind":       "[[pattern]]\nregex = '(?P<episode>\\d+)'\nkind = 'chapter'\n",
+		"group no name":   "[[group]]\nforms = [\"x\"]\n",
+		"group episode":   "[[group]]\nname = \"x\"\nepisode = ['第(\\d+)回']\n",
+		"group keep":      "[[group]]\nname = \"x\"\nkeep = [\"y\"]\n",
+		"rule no match":   "[[rule]]\nseparators = [\" :: \"]\n",
+		"rule empty term": "[[rule]]\nmatch = [\" \"]\nseparators = [\" :: \"]\n",
+		"rule bad remove": "[[rule]]\nmatch = [\"x\"]\n[rule.remove]\ncodec = [\"HEVC\"]\n",
+		"rule bad regex":  "[[rule]]\nmatch = [\"x\"]\n[[rule.pattern]]\nregex = '(?P<episode>\\d+'\n",
+		"unknown group":   "[[pattern]]\nregex = '(?P<ep>\\d+)'\n",
+		"bad regex":       "[[pattern]]\nregex = '(?P<episode>\\d+'\n",
+		"no kind":         "[[pattern]]\nregex = 'abc'\n",
+		"bad kind":        "[[pattern]]\nregex = '(?P<episode>\\d+)'\nkind = 'chapter'\n",
 	}
 	for name, content := range cases {
 		if _, err := New(WithRulesReader(name, strings.NewReader(content))); err == nil {

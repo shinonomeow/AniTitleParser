@@ -83,10 +83,3 @@ type DictEntry struct {
 	Values        []Value
 	StrictContext bool // scope = "tagged"
 }
-
-// CompoundPiece 表示中文/混合连写复合标签的原子切片
-type CompoundPiece struct {
-	Text string
-	Kind TokenKind
-	Norm string
-}
