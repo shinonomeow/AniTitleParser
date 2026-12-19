@@ -12,10 +12,10 @@ type groupCandidate struct {
 }
 
 type seasonCandidate struct {
-	value  int
-	raw    string
-	tokIdx int
-	conf   confidence
+	value int
+	raw   string
+	pos   int
+	conf  confidence
 }
 
 type episodeCandidate struct {
@@ -24,37 +24,31 @@ type episodeCandidate struct {
 	point5   bool
 	version  int
 	tag      string
-	tokIdx   int
+	pos      int
 	priority int
 	conf     confidence
 }
 
 type collectionCandidate struct {
-	start  int
-	end    int
-	tag    string
-	tokIdx int
-	conf   confidence
+	start int
+	end   int
+	tag   string
+	pos   int
+	conf  confidence
 }
 
 type versionCandidate struct {
-	value  int
-	tokIdx int
-	conf   confidence
+	value int
+	pos   int
+	conf  confidence
 }
 
 type mediaCandidate struct {
-	kind   ruleset.TokenKind
-	value  string
-	year   int
-	tokIdx int
-	conf   confidence
-}
-
-type contextualEntry struct {
-	tokIdx   int
-	blockIdx int
-	entry    ruleset.DictEntry
+	kind  ruleset.TokenKind
+	value string
+	year  int
+	pos   int
+	conf  confidence
 }
 
 type candidateBag struct {
@@ -64,25 +58,65 @@ type candidateBag struct {
 	collections []collectionCandidate
 	versions    []versionCandidate
 	media       []mediaCandidate
-	contextual  []contextualEntry
 }
 
-func (b *candidateBag) addDictValues(ti int, e ruleset.DictEntry, conf confidence) {
+func (b *candidateBag) addDictValues(pos int, e ruleset.DictEntry, conf confidence) {
 	if e.Kind == ruleset.KindNoise {
 		return
 	}
 	for _, v := range e.Values {
 		if v.Norm != "" {
 			b.media = append(b.media, mediaCandidate{
-				kind: v.Kind, value: v.Norm, tokIdx: ti, conf: conf,
+				kind: v.Kind, value: v.Norm, pos: pos, conf: conf,
 			})
+		}
+	}
+}
+
+// annotateWholeBlocks 在块内细化前先识别整块级的别名、噪声、字幕组与标签/年份，命中即不再细分
+func annotateWholeBlocks(doc *document, rules *ruleset.Compiled, bag *candidateBag) {
+	for bi := range doc.blocks {
+		b := &doc.blocks[bi]
+		if !b.enclosed() || b.Bracket == bracketBrace {
+			continue
+		}
+		if rules.IsNoiseBlock(b.Text) {
+			doc.setBlock(bi, ruleset.KindNoise, confStrong)
+			continue
+		}
+		if bi <= 2 && b.Bracket == bracketSquare {
+			if canon, ok := rules.LookupGroup(b.Text); ok {
+				doc.setBlock(bi, ruleset.KindGroup, confExplicit)
+				bag.groups = append(bag.groups, groupCandidate{values: []string{canon}, conf: confExplicit})
+				continue
+			}
+			if strings.ContainsAny(b.Text, "&＆") {
+				if groups, ok := matchJointGroup(b.Text, rules); ok {
+					doc.setBlock(bi, ruleset.KindGroup, confExplicit)
+					bag.groups = append(bag.groups, groupCandidate{values: groups, conf: confExplicit})
+					continue
+				}
+			}
+			if rules.HasGroupSuffix(b.Text) {
+				doc.setBlock(bi, ruleset.KindGroup, confStrong)
+				bag.groups = append(bag.groups, groupCandidate{values: []string{b.Text}, conf: confStrong})
+				continue
+			}
+		}
+		if e, ok := rules.LookupDict(b.Text); ok && e.Kind == ruleset.KindTag {
+			doc.setBlock(bi, ruleset.KindTag, confStrong)
+			bag.addDictValues(b.Start, e, confStrong)
+			continue
+		}
+		if y, ok := parseYear(b.Text); ok {
+			doc.setBlock(bi, ruleset.KindYear, confStrong)
+			bag.media = append(bag.media, mediaCandidate{kind: ruleset.KindYear, year: y, pos: b.Start, conf: confStrong})
 		}
 	}
 }
 
 func annotate(doc *document, rules *ruleset.Compiled, bag *candidateBag) {
 	annotateNoise(doc, rules)
-	annotateGroups(doc, rules, bag)
 	annotateMedia(doc, rules, bag)
 	annotatePatterns(doc, rules, bag)
 }
@@ -90,42 +124,11 @@ func annotate(doc *document, rules *ruleset.Compiled, bag *candidateBag) {
 func annotateNoise(doc *document, rules *ruleset.Compiled) {
 	for bi := range doc.blocks {
 		b := &doc.blocks[bi]
-		if b.role == roleAlias {
+		if b.Bracket == bracketBrace || b.Kind != ruleset.KindUnknown {
 			continue
 		}
-		if b.enclosed() && rules.IsNoiseBlock(b.raw) {
-			doc.markBlock(bi, roleNoise, ruleset.KindNoise, confStrong, "noise_block")
-			continue
-		}
-		for ti := b.tokStart; ti < b.tokEnd; ti++ {
-			if doc.tokens[ti].kind == ruleset.KindUnknown && rules.IsNoiseText(doc.tokens[ti].text) {
-				doc.setToken(ti, ruleset.KindNoise, confStrong, "noise_token")
-			}
-		}
-	}
-}
-
-func annotateGroups(doc *document, rules *ruleset.Compiled, bag *candidateBag) {
-	for bi := 0; bi < len(doc.blocks) && bi <= 2; bi++ {
-		b := &doc.blocks[bi]
-		if b.role != roleUnknown || b.bracket != bracketSquare {
-			continue
-		}
-		if canon, ok := rules.LookupGroup(b.raw); ok {
-			doc.markBlock(bi, roleGroup, ruleset.KindGroup, confExplicit, "known_group")
-			bag.groups = append(bag.groups, groupCandidate{values: []string{canon}, conf: confExplicit})
-			continue
-		}
-		if strings.ContainsAny(b.raw, "&＆") {
-			if groups, ok := matchJointGroup(b.raw, rules); ok {
-				doc.markBlock(bi, roleGroup, ruleset.KindGroup, confExplicit, "joint_group")
-				bag.groups = append(bag.groups, groupCandidate{values: groups, conf: confExplicit})
-				continue
-			}
-		}
-		if rules.HasGroupSuffix(b.raw) && !rules.IsNoiseBlock(b.raw) {
-			doc.markBlock(bi, roleGroup, ruleset.KindGroup, confStrong, "group_suffix")
-			bag.groups = append(bag.groups, groupCandidate{values: []string{b.raw}, conf: confStrong})
+		if rules.IsNoiseText(b.Text) {
+			doc.setBlock(bi, ruleset.KindNoise, confStrong)
 		}
 	}
 }
@@ -160,110 +163,73 @@ func matchJointGroup(raw string, rules *ruleset.Compiled) ([]string, bool) {
 func annotateMedia(doc *document, rules *ruleset.Compiled, bag *candidateBag) {
 	for bi := range doc.blocks {
 		b := &doc.blocks[bi]
-		if skipBlockRole(b.role) {
+		if skipBlock(b) {
 			continue
 		}
-		if b.enclosed() && annotateWholeBlock(doc, bi, rules, bag) {
+		if entry, ok := rules.LookupDict(b.Text); ok {
+			if !entry.StrictContext || b.enclosed() {
+				doc.setBlock(bi, entry.Kind, confStrong)
+				bag.addDictValues(b.Start, entry, confStrong)
+			}
 			continue
 		}
-		for ti := b.tokStart; ti < b.tokEnd; ti++ {
-			tok := &doc.tokens[ti]
-			if tok.kind != ruleset.KindUnknown {
-				continue
-			}
-			if entry, ok := rules.LookupDict(tok.text); ok {
-				if !entry.StrictContext || b.enclosed() {
-					doc.setToken(ti, entry.Kind, confStrong, "dict")
-					bag.addDictValues(ti, entry, confStrong)
-				} else {
-					bag.contextual = append(bag.contextual, contextualEntry{tokIdx: ti, blockIdx: bi, entry: entry})
-				}
-				continue
-			}
-			if y, ok := isReleaseDate(tok.text); ok {
-				doc.setToken(ti, ruleset.KindDate, confStrong, "date")
-				bag.media = append(bag.media, mediaCandidate{kind: ruleset.KindDate, value: tok.text, year: y, tokIdx: ti, conf: confStrong})
-			}
+		if y, ok := isReleaseDate(b.Text); ok {
+			doc.setBlock(bi, ruleset.KindDate, confStrong)
+			bag.media = append(bag.media, mediaCandidate{kind: ruleset.KindDate, value: b.Text, year: y, pos: b.Start, conf: confStrong})
 		}
 	}
-}
-
-func annotateWholeBlock(doc *document, bi int, rules *ruleset.Compiled, bag *candidateBag) bool {
-	b := &doc.blocks[bi]
-	if b.tokenCount() > 1 {
-		if e, ok := rules.LookupDict(b.raw); ok && e.Kind == ruleset.KindTag {
-			doc.markBlock(bi, roleTech, ruleset.KindTag, confStrong, "block_tag")
-			bag.addDictValues(b.tokStart, e, confStrong)
-			return true
-		}
-		return false
-	}
-	if b.tokenCount() == 1 {
-		if y, ok := parseYear(doc.tokens[b.tokStart].text); ok {
-			doc.markBlock(bi, roleTech, ruleset.KindYear, confStrong, "block_year")
-			bag.media = append(bag.media, mediaCandidate{kind: ruleset.KindYear, year: y, tokIdx: b.tokStart, conf: confStrong})
-			return true
-		}
-	}
-	return false
 }
 
 func annotatePatterns(doc *document, rules *ruleset.Compiled, bag *candidateBag) {
 	patterns := rules.Patterns()
 	for bi := range doc.blocks {
 		b := &doc.blocks[bi]
-		if skipBlockRole(b.role) {
+		if skipBlock(b) {
 			continue
 		}
-		for ti := b.tokStart; ti < b.tokEnd; ti++ {
-			tok := &doc.tokens[ti]
-			if tok.kind != ruleset.KindUnknown {
-				continue
-			}
-			for _, p := range patterns {
-				if m, ok := p.Match(tok.text); ok {
-					emitPattern(doc, bag, p, &m, ti)
-					break
-				}
+		for _, p := range patterns {
+			if m, ok := p.Match(b.Text); ok {
+				emitPattern(doc, bag, p, &m, bi)
+				break
 			}
 		}
 	}
 }
 
-func emitPattern(doc *document, bag *candidateBag, p *ruleset.Pattern, m *ruleset.PatternMatch, ti int) {
+func emitPattern(doc *document, bag *candidateBag, p *ruleset.Pattern, m *ruleset.PatternMatch, bi int) {
 	conf := confStrong
 	if p.Kind == ruleset.KindEpisode && m.HasSeason {
 		conf = confExplicit
 	}
-	doc.setToken(ti, p.Kind, conf, p.Source)
-	raw := doc.tokens[ti].text
+	doc.setBlock(bi, p.Kind, conf)
+	b := doc.blocks[bi]
 
 	if m.HasSeason {
 		bag.seasons = append(bag.seasons, seasonCandidate{
-			value: m.Season, raw: raw, tokIdx: ti, conf: confStrong,
+			value: m.Season, raw: b.Text, pos: b.Start, conf: confStrong,
 		})
 	}
 	switch p.Kind {
 	case ruleset.KindEpisode:
 		bag.episodes = append(bag.episodes, episodeCandidate{
 			value: m.Episode, raw: m.EpisodeRaw, point5: m.Point5, version: m.Version,
-			tag: p.Tag, tokIdx: ti, conf: conf,
+			tag: p.Tag, pos: b.Start, conf: conf,
 		})
 	case ruleset.KindCollection:
-		c := collectionCandidate{tag: p.Tag, tokIdx: ti, conf: conf}
+		c := collectionCandidate{tag: p.Tag, pos: b.Start, conf: conf}
 		if m.HasEnd {
 			c.start, c.end = m.Episode, m.EpisodeEnd
 		}
 		bag.collections = append(bag.collections, c)
 	case ruleset.KindVersion:
 		bag.versions = append(bag.versions, versionCandidate{
-			value: m.Version, tokIdx: ti, conf: conf,
+			value: m.Version, pos: b.Start, conf: conf,
 		})
 	}
 }
 
-func skipBlockRole(r blockRole) bool {
-	return r == roleAlias || r == roleNoise || r == roleGroup
+func skipBlock(b *Block) bool {
+	return b.Bracket == bracketBrace || b.Kind != ruleset.KindUnknown
 }
 
 func parseYear(s string) (int, bool) {

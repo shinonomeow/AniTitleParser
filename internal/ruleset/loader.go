@@ -131,7 +131,7 @@ func validate(cfg *Config) error {
 				return fmt.Errorf("rule[%d].replace[%d]: specify exactly one of from or regex", i, j)
 			}
 			if hasRe {
-				if _, err := regexp.Compile(`(?i:` + rep.Regex + `)`); err != nil {
+				if _, err := regexp.Compile(rep.Regex); err != nil {
 					return fmt.Errorf("rule[%d].replace[%d].regex: %w", i, j, err)
 				}
 			}

@@ -109,7 +109,7 @@ func compileRule(base *Config, idx int, rp *RuleProfile) (compiledRule, error) {
 	}
 	for _, rep := range rp.Replace {
 		if rep.Regex != "" {
-			re, err := regexp.Compile(`(?i:` + rep.Regex + `)`)
+			re, err := regexp.Compile(rep.Regex)
 			if err != nil {
 				return cr, err
 			}

@@ -45,35 +45,17 @@ func Parse(title string) *Metadata {
 	return defaultParser().Parse(title)
 }
 
-// ParseWithTrace 使用内置默认规则解析单个动漫标题并返回诊断轨迹（并发安全）
-func ParseWithTrace(title string) (*Metadata, *Trace) {
-	return defaultParser().ParseWithTrace(title)
-}
-
 // Parse 解析单个动漫标题并返回完整元数据（并发安全）
 func (p *Parser) Parse(raw string) *Metadata {
-	meta, _ := p.parse(raw, false)
-	return meta
-}
-
-// ParseWithTrace 解析单个动漫标题并返回元数据与诊断轨迹（并发安全）
-func (p *Parser) ParseWithTrace(raw string) (*Metadata, *Trace) {
-	return p.parse(raw, true)
-}
-
-func (p *Parser) parse(raw string, withTrace bool) (*Metadata, *Trace) {
 	meta := &Metadata{}
 	s := cleanInput(raw)
 	if s == "" {
-		if !withTrace {
-			return meta, nil
-		}
-		return meta, &Trace{Raw: raw, AnchorTokIdx: -1}
+		return meta
 	}
 
 	// 1. 剥离容器扩展名 + 顶层括号切块
 	s, meta.Container = stripExtension(s, p.rules.Base())
-	doc := newDocument(raw, s)
+	doc := newDocument(s)
 	splitBlocks(doc, s)
 
 	// 2. 匹配条件自定义规则（[[rule]]）；若含 replace 则执行替换并重新切块
@@ -83,15 +65,16 @@ func (p *Parser) parse(raw string, withTrace bool) (*Metadata, *Trace) {
 		if meta.Container == "" {
 			s, meta.Container = stripExtension(s, rules)
 		}
-		doc = newDocument(raw, s)
+		doc = newDocument(s)
 		splitBlocks(doc, s)
 	}
 
-	// 3. 块内分词 → 标注 → 消歧 → 选字段与提取标题
-	tokenizeBlocks(doc, rules)
+	// 3. 整块快判 → 无限划分（分隔符/exact/空白）→ 标注 → 消歧 → 选字段与提取标题
 	var bag candidateBag
+	annotateWholeBlocks(doc, rules, &bag)
+	refineBlocks(doc, rules)
 	annotate(doc, rules, &bag)
-	anchor := disambiguate(doc, &bag)
+	disambiguate(doc, rules, &bag)
 	selectFields(rules, &bag, meta)
 	extractTitle(doc, rules, meta)
 
@@ -102,77 +85,48 @@ func (p *Parser) parse(raw string, withTrace bool) (*Metadata, *Trace) {
 	if meta.Collection {
 		meta.Episode = 0
 	}
-	if !withTrace {
-		return meta, nil
-	}
-	return meta, doc.buildTrace(anchor)
+	return meta
 }
 
 func applySet(meta *Metadata, s *ruleset.SetSpec) {
-	langChanged := false
-	if s.TitleZH != nil {
-		meta.TitleZH = *s.TitleZH
+	langChanged := setPtr(&meta.TitleZH, s.TitleZH)
+	if setPtr(&meta.TitleJP, s.TitleJP) {
 		langChanged = true
 	}
-	if s.TitleJP != nil {
-		meta.TitleJP = *s.TitleJP
+	if setPtr(&meta.TitleEN, s.TitleEN) {
 		langChanged = true
 	}
-	if s.TitleEN != nil {
-		meta.TitleEN = *s.TitleEN
-		langChanged = true
-	}
-	if s.Title != nil {
-		meta.Title = *s.Title
-	} else if langChanged {
+	if !setPtr(&meta.Title, s.Title) && langChanged {
 		refreshPrimaryTitle(meta, nil)
 	}
-	if s.Season != nil {
-		meta.Season = *s.Season
+	setPtr(&meta.Season, s.Season)
+	setPtr(&meta.Episode, s.Episode)
+	setPtr(&meta.EpisodeStart, s.EpisodeStart)
+	setPtr(&meta.EpisodeEnd, s.EpisodeEnd)
+	setPtr(&meta.Version, s.Version)
+	setPtr(&meta.Collection, s.Collection)
+	setSlice(&meta.Groups, s.Groups)
+	setPtr(&meta.Year, s.Year)
+	setPtr(&meta.Resolution, s.Resolution)
+	setPtr(&meta.Source, s.Source)
+	setSlice(&meta.VideoCodecs, s.VideoCodecs)
+	setSlice(&meta.AudioCodecs, s.AudioCodecs)
+	setPtr(&meta.Container, s.Container)
+	setSlice(&meta.SubLangs, s.SubLangs)
+	setPtr(&meta.SubType, s.SubType)
+	setSlice(&meta.Tags, s.Tags)
+}
+
+func setPtr[T any](dst, src *T) bool {
+	if src == nil {
+		return false
 	}
-	if s.Episode != nil {
-		meta.Episode = *s.Episode
-	}
-	if s.EpisodeStart != nil {
-		meta.EpisodeStart = *s.EpisodeStart
-	}
-	if s.EpisodeEnd != nil {
-		meta.EpisodeEnd = *s.EpisodeEnd
-	}
-	if s.Version != nil {
-		meta.Version = *s.Version
-	}
-	if s.Collection != nil {
-		meta.Collection = *s.Collection
-	}
-	if s.Groups != nil {
-		meta.Groups = append([]string(nil), s.Groups...)
-	}
-	if s.Year != nil {
-		meta.Year = *s.Year
-	}
-	if s.Resolution != nil {
-		meta.Resolution = *s.Resolution
-	}
-	if s.Source != nil {
-		meta.Source = *s.Source
-	}
-	if s.VideoCodecs != nil {
-		meta.VideoCodecs = append([]string(nil), s.VideoCodecs...)
-	}
-	if s.AudioCodecs != nil {
-		meta.AudioCodecs = append([]string(nil), s.AudioCodecs...)
-	}
-	if s.Container != nil {
-		meta.Container = *s.Container
-	}
-	if s.SubLangs != nil {
-		meta.SubLangs = append([]string(nil), s.SubLangs...)
-	}
-	if s.SubType != nil {
-		meta.SubType = *s.SubType
-	}
-	if s.Tags != nil {
-		meta.Tags = append([]string(nil), s.Tags...)
+	*dst = *src
+	return true
+}
+
+func setSlice[T any](dst *[]T, src []T) {
+	if src != nil {
+		*dst = append([]T(nil), src...)
 	}
 }

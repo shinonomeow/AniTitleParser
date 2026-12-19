@@ -157,6 +157,35 @@ tags = ["Remux"]
 	}
 }
 
+func TestCustomRulesFolder(t *testing.T) {
+	p := mustNew(t, WithRulesDir("custom_rules"))
+
+	// 1. 无分隔符的空格中英混排标题
+	m1 := p.Parse("【极影字幕社】★4月新番 天国大魔境 Tengoku Daimakyou 第05话 GB 720P MP4（字幕社招人内详）")
+	if m1.Title != "天国大魔境" || m1.TitleEN != "Tengoku Daimakyou" || m1.Episode != 5 {
+		t.Errorf("rule 1 (space bilingual) failed: %+v", m1)
+	}
+
+	// 3. 番名本身包含【...】
+	m3 := p.Parse("[LoliHouse] 用【循环利息】强制收回借出的魔力 / Kashita Maryoku wa Revo Barai de Kyousei Choushuu - 09 [WebRip 1080p HEVC-10bit AAC][简繁内封字幕]")
+	if m3.Title != "用【循环利息】强制收回借出的魔力" || m3.TitleEN != "Kashita Maryoku wa Revo Barai de Kyousei Choushuu" || m3.Episode != 9 {
+		t.Errorf("rule 3 (inline bracket) failed: %+v", m3)
+	}
+
+	// 5. 欧美 BT 纯点号分隔与尾部 -GROUP
+	m5 := p.Parse("Sousou.no.Frieren.S01E28.1080p.WEB-DL.AAC.H.264-VARYG.mkv")
+	if m5.Group() != "VARYG" || m5.Title != "Sousou no Frieren" || m5.Season != 1 || m5.Episode != 28 ||
+		m5.Resolution != "1080p" || m5.Source != "WEB-DL" || m5.Container != "MKV" {
+		t.Errorf("rule 5 (BT dot scene) failed: %+v", m5)
+	}
+
+	// 6. 多语分段每段重复裸集数
+	m6 := p.Parse("[搬运][Erai-raws] 罗梅莉亚战记 09|ロメリア戦记 09❘Romelia War Chronicle 09(1080P 繁简中字 多国字幕)")
+	if m6.Title != "罗梅莉亚战记" || m6.TitleJP != "ロメリア戦记" || m6.TitleEN != "Romelia War Chronicle" || m6.Episode != 9 {
+		t.Errorf("rule 6 (pipe repeated episode) failed: %+v", m6)
+	}
+}
+
 func TestRulesErrors(t *testing.T) {
 	cases := map[string]string{
 		"syntax":             "invalid = [toml",

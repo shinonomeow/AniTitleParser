@@ -50,7 +50,7 @@ func isReleaseDate(s string) (int, bool) {
 	return y, true
 }
 
-// --- 第一步：按顶层配对括号切块 ---
+// --- Pass 0: 按顶层配对括号初始化扁平 Block 列表 ---
 
 var bracketPairs = map[rune]struct {
 	close rune
@@ -114,97 +114,174 @@ func addBlock(doc *document, s string, start, end int, kind bracketKind) {
 	if start >= end {
 		return
 	}
-	role := roleUnknown
-	if kind == bracketBrace {
-		role = roleAlias
-	}
-	doc.blocks = append(doc.blocks, block{raw: s[start:end], start: start, end: end, bracket: kind, role: role})
+	doc.blocks = append(doc.blocks, Block{
+		Start:   start,
+		End:     end,
+		Text:    s[start:end],
+		Bracket: kind,
+		SplitBy: "bracket",
+	})
 }
 
-// --- 第二步：块内切词元（分隔符 + exact 提取 + 基础分隔） ---
+// --- Pass 2: 通用再划分（分隔符 -> exact 裂变 -> 空白/连接符/独立连字符） ---
 
-func tokenizeBlocks(doc *document, rules *ruleset.Compiled) {
-	for bi := range doc.blocks {
-		b := &doc.blocks[bi]
-		b.tokStart = len(doc.tokens)
-		tokenizeBlock(doc, bi, rules)
-		b.tokEnd = len(doc.tokens)
-	}
+func refineBlocks(doc *document, rules *ruleset.Compiled) {
+	splitBlocksBySeparators(doc, rules)
+	splitByExact(doc, rules)
+	splitBySpaceAndDelims(doc)
 }
 
-func tokenizeBlock(doc *document, bi int, rules *ruleset.Compiled) {
-	b := &doc.blocks[bi]
-	raw := b.raw
-	if b.role == roleAlias || (b.enclosed() && rules.IsNoiseBlock(raw)) {
-		doc.tokens = append(doc.tokens, token{
-			text: raw, start: b.start, end: b.start + len(raw), blockIdx: bi,
-		})
+func splitBlocksBySeparators(doc *document, rules *ruleset.Compiled) {
+	seps := rules.Separators()
+	if len(seps) == 0 {
 		return
 	}
+	for bi := 0; bi < len(doc.blocks); {
+		b := doc.blocks[bi]
+		if b.Kind != ruleset.KindUnknown || b.Bracket == bracketBrace {
+			bi++
+			continue
+		}
+		raw := b.Text
+		var parts []subSpan
+		segStart := 0
+		pendingDelim := delimNone
+		changed := false
 
-	separators := rules.Separators()
-	tokStart := -1
-	delim := delimNone
-
-	emit := func(st, ed int) {
-		for st < ed && isSpaceByte(raw[st]) {
-			st++
+		for i := 0; i < len(raw); {
+			if n := separatorAt(raw, i, seps); n > 0 {
+				if st, ed, ok := trimSpan(raw, segStart, i); ok {
+					parts = append(parts, subSpan{start: b.Start + st, end: b.Start + ed, delimPrev: pendingDelim})
+				}
+				pendingDelim = delimSep
+				i += n
+				segStart = i
+				changed = true
+				continue
+			}
+			_, sz := utf8.DecodeRuneInString(raw[i:])
+			i += sz
 		}
-		for ed > st && isSpaceByte(raw[ed-1]) {
-			ed--
+		if !changed {
+			bi++
+			continue
 		}
-		if st >= ed || isConnectorOnly(raw[st:ed]) {
-			return
+		if st, ed, ok := trimSpan(raw, segStart, len(raw)); ok {
+			parts = append(parts, subSpan{start: b.Start + st, end: b.Start + ed, delimPrev: pendingDelim})
 		}
-		doc.tokens = append(doc.tokens, token{
-			text:      raw[st:ed],
-			start:     b.start + st,
-			end:       b.start + ed,
-			blockIdx:  bi,
-			delimPrev: delim,
-		})
-		delim = delimNone
+		bi = doc.splitAt(bi, parts, "sep")
 	}
+}
 
-	flush := func(end int) {
-		if tokStart >= 0 && tokStart < end {
-			emit(tokStart, end)
+func splitByExact(doc *document, rules *ruleset.Compiled) {
+	for bi := 0; bi < len(doc.blocks); {
+		b := doc.blocks[bi]
+		if b.Kind != ruleset.KindUnknown || b.Bracket == bracketBrace {
+			bi++
+			continue
 		}
-		tokStart = -1
+		raw := b.Text
+		var parts []subSpan
+		segStart := 0
+		hasExact := false
+
+		for i := 0; i < len(raw); {
+			if n := matchExactAt(raw, i, rules); n > 0 {
+				if st, ed, ok := trimSpan(raw, segStart, i); ok {
+					parts = append(parts, subSpan{start: b.Start + st, end: b.Start + ed})
+				}
+				parts = append(parts, subSpan{
+					start:   b.Start + i,
+					end:     b.Start + i + n,
+					splitBy: "exact",
+				})
+				i += n
+				segStart = i
+				hasExact = true
+				continue
+			}
+			_, sz := utf8.DecodeRuneInString(raw[i:])
+			i += sz
+		}
+		if !hasExact {
+			bi++
+			continue
+		}
+		if st, ed, ok := trimSpan(raw, segStart, len(raw)); ok {
+			parts = append(parts, subSpan{start: b.Start + st, end: b.Start + ed})
+		}
+		bi = doc.splitAt(bi, parts, "exact_rem")
 	}
+}
 
-	for i := 0; i < len(raw); {
-		if n := separatorAt(raw, i, separators); n > 0 {
-			flush(i)
-			delim = delimSep
-			i += n
+func splitBySpaceAndDelims(doc *document) {
+	for bi := 0; bi < len(doc.blocks); {
+		b := doc.blocks[bi]
+		if b.Kind != ruleset.KindUnknown || b.Bracket == bracketBrace || b.SplitBy == "exact" {
+			bi++
 			continue
 		}
-		if n := matchExactAt(raw, i, rules); n > 0 {
-			flush(i)
-			emit(i, i+n)
-			i += n
-			continue
+		raw := b.Text
+		var parts []subSpan
+		tokStart := -1
+		delim := delimNone
+
+		emit := func(st, ed int) {
+			if st, ed, ok := trimSpan(raw, st, ed); ok {
+				parts = append(parts, subSpan{start: b.Start + st, end: b.Start + ed, delimPrev: delim})
+				delim = delimNone
+			}
 		}
-		if raw[i] == '-' && tokStart < 0 && (i == 0 || hasSpaceBefore(raw, i)) &&
-			(i+1 >= len(raw) || isSpaceByte(raw[i+1]) || isASCIIDigit(raw[i+1])) {
-			delim = delimDash
-			i++
-			continue
+		flush := func(end int) {
+			if tokStart >= 0 && tokStart < end {
+				emit(tokStart, end)
+			}
+			tokStart = -1
 		}
 
-		r, size := utf8.DecodeRuneInString(raw[i:])
-		if r == ' ' || r == '\t' || r == '　' || isTokenDelim(r) {
-			flush(i)
+		for i := 0; i < len(raw); {
+			if raw[i] == '-' && tokStart < 0 && (i == 0 || hasSpaceBefore(raw, i)) &&
+				(i+1 >= len(raw) || isSpaceByte(raw[i+1]) || isASCIIDigit(raw[i+1])) {
+				delim = delimDash
+				i++
+				continue
+			}
+			r, size := utf8.DecodeRuneInString(raw[i:])
+			if r == ' ' || r == '\t' || r == '　' || isTokenDelim(r) {
+				flush(i)
+				i += size
+				continue
+			}
+			if tokStart < 0 {
+				tokStart = i
+			}
 			i += size
-			continue
 		}
-		if tokStart < 0 {
-			tokStart = i
+		flush(len(raw))
+
+		// 若块尾留下独立连字符（如 "标题 - " 后接 exact 块），把 delimDash 传递给下一个同单元块
+		trailingDelim := delim
+		nextIdx := doc.splitAt(bi, parts, "space")
+		if trailingDelim != delimNone && nextIdx < len(doc.blocks) && nextIdx > 0 &&
+			doc.sameUnitAdjacent(nextIdx-1, nextIdx, doc.blocks[nextIdx].Bracket) &&
+			doc.blocks[nextIdx].DelimPrev == delimNone {
+			doc.blocks[nextIdx].DelimPrev = trailingDelim
 		}
-		i += size
+		bi = nextIdx
 	}
-	flush(len(raw))
+}
+
+func trimSpan(raw string, st, ed int) (int, int, bool) {
+	for st < ed && isSpaceByte(raw[st]) {
+		st++
+	}
+	for ed > st && isSpaceByte(raw[ed-1]) {
+		ed--
+	}
+	if st >= ed || isConnectorOnly(raw[st:ed]) {
+		return 0, 0, false
+	}
+	return st, ed, true
 }
 
 func separatorAt(raw string, i int, separators []string) int {
@@ -258,7 +335,6 @@ func hasExactBoundary(s string, start, end int) bool {
 
 func isNumBridge(b byte) bool { return b == '-' || b == '~' }
 
-// hasPrefixFold 判断 s 是否以小写词 lowerPrefix 开头（大小写无关），返回在 s 中匹配的字节长度
 func hasPrefixFold(s, lowerPrefix string) (int, bool) {
 	if len(s) < len(lowerPrefix) {
 		return 0, false

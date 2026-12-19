@@ -1,0 +1,27 @@
+# 自定义补充规则示例（可通过 WithRulesDir("custom_rules") 加载）
+
+# 1. 无分隔符的空格中英混排标题（针对习惯写 "中文名 English" 不加 "/" 的字幕组补上分隔符）
+[[rule]]
+id      = "space_bilingual"
+match   = ["极影字幕社", "织梦字幕组", "幻樱字幕组", "星塔汉化组", "樱桃花字幕组", "咪路fans制作组", "Billion Meta Lab"]
+replace = [{ regex = '([\p{Han}]) +([A-Z][A-Za-z0-9])', to = '$1 / $2' }]
+
+# 3. 番名本身包含【...】括号：先替换为「...」避免被切成独立块，再用 set 还原完整番名
+[[rule]]
+id       = "inline_bracket_revo"
+contains = ["用【循环利息】强制收回借出的魔力"]
+replace  = [{ from = "【循环利息】", to = "「循环利息」" }]
+set      = { title_zh = "用【循环利息】强制收回借出的魔力" }
+
+# 5. 欧美 BT 纯点号分隔与尾部 -GROUP（无括号无空格、至少 3 个点号）
+[[rule]]
+id    = "bt_dot_scene"
+regex = '^[^\[\]【】 ]+(?:\.[^\[\]【】 ]+){3,}$'
+replace = [
+  { regex = '(?i)\b([hx])\.(26[45])\b', to = '$1$2' },
+  { regex = '(?i)\bweb-dl\b', to = 'WEBDL' },
+  { regex = '^(.+)-([A-Za-z0-9]{2,16})$', to = '[$2] $1' },
+  { regex = '([A-Za-z\p{Han}])\.', to = '$1 ' },
+  { regex = '\.([A-Za-z\p{Han}])', to = ' $1' },
+  { regex = '(\d)\.(\d{2,})', to = '$1 $2' },
+]

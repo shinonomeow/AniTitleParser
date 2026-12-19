@@ -3,7 +3,6 @@ package anititleparser
 import (
 	"fmt"
 	"reflect"
-	"strings"
 	"sync"
 	"testing"
 )
@@ -615,20 +614,6 @@ func TestEdgeCases(t *testing.T) {
 	if mToons.Group() != "ToonsHub" || mToons.Episode != 10 || mToons.Version != 2 ||
 		mToons.Source != "ADN" || mToons.Container != "MKV" || mToons.Sub() != "英" {
 		t.Errorf("anibt toonshub unexpected: %+v", mToons)
-	}
-}
-
-func TestParseWithTrace(t *testing.T) {
-	meta, tr := ParseWithTrace("[LoliHouse] 2.5次元的诱惑 / 2.5-jigen no Ririsa - 01 [WebRip 1080p HEVC-10bit AAC][简繁内封字幕]")
-	if meta.Title != "2.5次元的诱惑" || meta.Episode != 1 {
-		t.Fatalf("unexpected meta: %+v", meta)
-	}
-	if tr == nil || len(tr.Blocks) == 0 || tr.AnchorTokIdx < 0 {
-		t.Fatalf("unexpected trace: %+v", tr)
-	}
-	dump := tr.String()
-	if !strings.Contains(dump, "known_group") || !strings.Contains(dump, "weak_ep_dash") {
-		t.Errorf("trace missing expected reasons:\n%s", dump)
 	}
 }
 

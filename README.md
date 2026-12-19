@@ -11,16 +11,16 @@
 ```text
 .
 ├── rules/                  # 内置默认规则（//go:embed）：media / subtitle / season / episode / noise / groups.toml
-├── metadata.go             # 公开结果 Metadata 与诊断轨迹 Trace
-├── parser.go               # 公开解析 API（Parser / New / Parse / ParseWithTrace）
+├── metadata.go             # 公开结果 Metadata
+├── parser.go               # 公开解析 API（Parser / New / Parse）
 ├── rules.go                # 规则加载选项（WithRulesDir / WithRulesFile / WithRulesReader / WithoutDefaults）
-├── document.go             # 内部文档块 / 词元结构与字符脚本判定
-├── tokenize.go             # 预处理、顶层括号切块、分隔符与 exact 词元切分
-├── annotate.go             # 无状态标注（噪声、字幕组、词表/日期/年份、季/集正则）
+├── document.go             # 内部扁平 Block 结构与字符脚本判定
+├── tokenize.go             # 预处理、顶层括号切块、分隔符/exact/空白再划分
+├── annotate.go             # 整块快判与词表/日期/年份/正则标注
 ├── resolve.go              # 右锚点消歧、基础纯数字集数与开头组名兜底、字段裁决
-├── title.go                # 按分隔符提取多语种标题与 {...} 别名补齐
+├── title.go                # 按分隔符提取多语种标题、收敛重复尾集数与 {...} 别名补齐
 ├── internal/ruleset/       # TOML 规则解析、严格校验、分层合并、编译与 [[rule]] 条件匹配
-├── parser_test.go          # 基础解析、边界、并发竞态、Trace 与基准测试
+├── parser_test.go          # 基础解析、边界、并发竞态与基准测试
 ├── mikan_test.go           # Mikan RSS 299 条真实样本回归与基准
 └── rules_test.go           # 用户规则目录、疑难番名自定义规则与严格校验测试
 ```
@@ -59,10 +59,6 @@ if err != nil {
 	panic(err)
 }
 meta := p.Parse(rawTitle)
-
-// 排查解析过程
-meta, trace := p.ParseWithTrace(rawTitle)
-fmt.Println(trace.String())
 ```
 
 完全替换内置规则：`anititleparser.New(anititleparser.WithoutDefaults(), anititleparser.WithRulesFile("all.toml"))`

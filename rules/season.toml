@@ -7,30 +7,30 @@
 
 # [GM-Team][国漫][逆天邪神 第2季][Against the Gods Ⅱ][2026][30-35][HEVC][GB][4K]
 [[season]]
-id    = "season_zh"
+id = "season_zh"
 regex = '第(?P<season>[一二三四五六七八九十]+|\d+)(?:部分|季|期|部)'
 exact = true
 
 # [绿茶字幕组] 青之箱 第二季 / Ao no Hako S2 [07][WebRip][1080p][简日内嵌]
 [[season]]
-id    = "season_s"
+id = "season_s"
 regex = 'S(?P<season>\d{1,2})'
 exact = true
 
 # [桜都字幕组&7³ACG] 摇曳露营 第3季/ゆるキャン△ SEASON3/Yuru Camp S03 | 01-12+New Anime 01-03 [简繁字幕] BDrip 1080p AV1 OPUS 2.0
 [[season]]
-id    = "season_en"
+id = "season_en"
 regex = '(?:Season|Part)(?P<season>\d{1,2})'
 exact = true
 
 # [樱桃花字幕组]侦探已死 第二季 Tantei wa mou Shindeiru Season 2 - 8 [1080p][简日内嵌]
 [[season]]
-id    = "season_en_sp"
+id = "season_en_sp"
 regex = '(?:Season|Part)[ _](?P<season>\d{1,2})'
 exact = true
 
 # [黒ネズミたち] 杀手旅店 第二季 / Hotel Inhumans 2nd Season - 22 (CR 1920x1080 AVC AAC MKV)
 [[season]]
-id    = "season_ordinal"
+id = "season_ordinal"
 regex = '(?P<season>\d{1,2}(?:st|nd|rd|th)|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)[ _]Season'
 exact = true

@@ -1,6 +1,8 @@
 package anititleparser
 
 import (
+	"slices"
+	"strings"
 	"unicode/utf8"
 
 	"github.com/shinonomeow/AniTitleParser/internal/ruleset"
@@ -14,50 +16,6 @@ const (
 	bracketParen                     // () 或 （）
 	bracketBrace                     // {}
 )
-
-func (b bracketKind) String() string {
-	switch b {
-	case bracketSquare:
-		return "square"
-	case bracketParen:
-		return "paren"
-	case bracketBrace:
-		return "brace"
-	default:
-		return "plain"
-	}
-}
-
-type blockRole uint8
-
-const (
-	roleUnknown blockRole = iota
-	roleGroup
-	roleTitle
-	roleEpisode
-	roleTech
-	roleAlias
-	roleNoise
-)
-
-func (r blockRole) String() string {
-	switch r {
-	case roleGroup:
-		return "group"
-	case roleTitle:
-		return "title"
-	case roleEpisode:
-		return "episode"
-	case roleTech:
-		return "tech"
-	case roleAlias:
-		return "alias"
-	case roleNoise:
-		return "noise"
-	default:
-		return "unknown"
-	}
-}
 
 type delimKind uint8
 
@@ -77,130 +35,136 @@ const (
 	confExplicit              // 扩展名容器、SxxExx、已知字幕组
 )
 
-func (c confidence) String() string {
-	switch c {
-	case confWeak:
-		return "weak"
-	case confContextual:
-		return "contextual"
-	case confStrong:
-		return "strong"
-	case confExplicit:
-		return "explicit"
-	default:
-		return "none"
-	}
+// Block 表示扁平文档切片中的一个结构/词元单元，支持在任意阶段继续划分
+type Block struct {
+	Start     int
+	End       int
+	Text      string
+	Bracket   bracketKind
+	DelimPrev delimKind
+	SplitBy   string
+	TailEp    bool
+	Kind      ruleset.TokenKind
+	Conf      confidence
 }
 
-type block struct {
-	raw      string
-	start    int
-	end      int
-	bracket  bracketKind
-	tokStart int
-	tokEnd   int
-	role     blockRole
-}
+func (b Block) enclosed() bool { return b.Bracket != bracketNone }
 
-func (b block) enclosed() bool  { return b.bracket != bracketNone }
-func (b block) tokenCount() int { return b.tokEnd - b.tokStart }
-
-type token struct {
-	text      string
+type subSpan struct {
 	start     int
 	end       int
-	blockIdx  int
 	delimPrev delimKind
-	kind      ruleset.TokenKind
-	conf      confidence
-	reason    string
+	splitBy   string
 }
 
 type document struct {
-	raw     string
 	cleaned string
-	blocks  []block
-	tokens  []token
+	blocks  []Block
 }
 
-func newDocument(raw, cleaned string) *document {
-	return &document{raw: raw, cleaned: cleaned}
+func newDocument(cleaned string) *document {
+	return &document{cleaned: cleaned}
 }
 
 func (d *document) blockTexts() []string {
 	out := make([]string, len(d.blocks))
 	for i := range d.blocks {
-		out[i] = d.blocks[i].raw
+		out[i] = d.blocks[i].Text
 	}
 	return out
 }
 
-func (d *document) setToken(ti int, kind ruleset.TokenKind, conf confidence, reason string) {
-	tok := &d.tokens[ti]
-	tok.kind = kind
-	tok.conf = conf
-	tok.reason = reason
+func (d *document) setBlock(bi int, kind ruleset.TokenKind, conf confidence) {
+	d.blocks[bi].Kind = kind
+	d.blocks[bi].Conf = conf
 }
 
-func (d *document) markBlock(bi int, role blockRole, kind ruleset.TokenKind, conf confidence, reason string) {
-	b := &d.blocks[bi]
-	b.role = role
-	for ti := b.tokStart; ti < b.tokEnd; ti++ {
-		d.setToken(ti, kind, conf, reason)
+// splitAt 将 blocks[bi] 原位替换为 parts 对应的新块列表，返回下一块下标
+func (d *document) splitAt(bi int, parts []subSpan, defaultSplitBy string) int {
+	orig := d.blocks[bi]
+	if len(parts) == 0 {
+		d.blocks = slices.Delete(d.blocks, bi, bi+1)
+		return bi
 	}
-}
-
-func (d *document) blockHasUnknown(bi int) bool {
-	b := &d.blocks[bi]
-	for ti := b.tokStart; ti < b.tokEnd; ti++ {
-		if d.tokens[ti].kind == ruleset.KindUnknown {
-			return true
+	repl := make([]Block, 0, len(parts))
+	for i, p := range parts {
+		if p.start >= p.end {
+			continue
 		}
+		delim := p.delimPrev
+		if i == 0 && delim == delimNone {
+			delim = orig.DelimPrev
+		}
+		splitBy := p.splitBy
+		if splitBy == "" {
+			splitBy = defaultSplitBy
+		}
+		repl = append(repl, Block{
+			Start:     p.start,
+			End:       p.end,
+			Text:      d.cleaned[p.start:p.end],
+			Bracket:   orig.Bracket,
+			DelimPrev: delim,
+			SplitBy:   splitBy,
+			Kind:      orig.Kind,
+			Conf:      orig.Conf,
+		})
 	}
-	return false
+	d.blocks = slices.Replace(d.blocks, bi, bi+1, repl...)
+	return bi + len(repl)
 }
 
-func (d *document) blockAllKnown(bi int) bool {
-	b := &d.blocks[bi]
-	if b.tokEnd <= b.tokStart {
+// unitRange 返回与 blocks[bi] 同属一个原始括号单元（或连续裸文本段）的下标区间 [start, end)
+func (d *document) unitRange(bi int) (int, int) {
+	br := d.blocks[bi].Bracket
+	start := bi
+	for start > 0 && d.sameUnitAdjacent(start-1, start, br) {
+		start--
+	}
+	end := bi + 1
+	for end < len(d.blocks) && d.sameUnitAdjacent(end-1, end, br) {
+		end++
+	}
+	return start, end
+}
+
+func (d *document) sameUnitAdjacent(left, right int, br bracketKind) bool {
+	if d.blocks[left].Bracket != br || d.blocks[right].Bracket != br {
 		return false
 	}
-	for ti := b.tokStart; ti < b.tokEnd; ti++ {
-		if d.tokens[ti].kind == ruleset.KindUnknown {
+	if br == bracketNone {
+		return true
+	}
+	gap := d.cleaned[d.blocks[left].End:d.blocks[right].Start]
+	switch br {
+	case bracketSquare:
+		return !strings.ContainsAny(gap, "[]【】")
+	case bracketParen:
+		return !strings.ContainsAny(gap, "()（）")
+	case bracketBrace:
+		return !strings.ContainsAny(gap, "{}")
+	default:
+		return true
+	}
+}
+
+func (d *document) rangeAllKind(start, end int, wantUnknown bool) bool {
+	if start >= end {
+		return false
+	}
+	for i := start; i < end; i++ {
+		if (d.blocks[i].Kind == ruleset.KindUnknown) != wantUnknown {
 			return false
 		}
 	}
 	return true
 }
 
-func (d *document) buildTrace(anchorTokIdx int) *Trace {
-	tr := &Trace{
-		Raw:          d.raw,
-		Cleaned:      d.cleaned,
-		AnchorTokIdx: anchorTokIdx,
-		Blocks:       make([]BlockTrace, len(d.blocks)),
-	}
-	for bi, b := range d.blocks {
-		bt := BlockTrace{
-			Index:   bi,
-			Raw:     b.raw,
-			Bracket: b.bracket.String(),
-			Role:    b.role.String(),
-			Tokens:  make([]TokenTrace, 0, b.tokenCount()),
-		}
-		for ti := b.tokStart; ti < b.tokEnd; ti++ {
-			tok := d.tokens[ti]
-			bt.Tokens = append(bt.Tokens, TokenTrace{
-				Index:      ti,
-				Text:       tok.text,
-				Kind:       tok.kind.String(),
-				Confidence: tok.conf.String(),
-				Reason:     tok.reason,
-			})
-		}
-		tr.Blocks[bi] = bt
-	}
-	return tr
+func (d *document) rangeAllKnown(start, end int) bool   { return d.rangeAllKind(start, end, false) }
+func (d *document) rangeAllUnknown(start, end int) bool { return d.rangeAllKind(start, end, true) }
+
+func (d *document) rangeHasUnknown(start, end int) bool {
+	return start < end && !d.rangeAllKnown(start, end)
 }
 
 // --- 字符与文字脚本工具 ---
