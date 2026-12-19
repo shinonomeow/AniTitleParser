@@ -174,9 +174,17 @@ exact = true
 id    = "sr"
 regex = 'S\d{1,2}[-~]S?\d{1,2}'
 exact = true
+
+[[year]]
+id    = "yr"
+regex = '(?P<year>\d{4})'
+
+[[date]]
+id    = "dt"
+regex = '(?P<year>\d{4})\.(?P<month>\d{2})\.(?P<day>\d{2})'
 `)
 	got := rs.Base().Patterns()
-	want := []TokenKind{KindCollection, KindEpisode, KindSeason, KindVersion}
+	want := []TokenKind{KindCollection, KindEpisode, KindSeason, KindVersion, KindDate, KindYear}
 	if len(got) != len(want) {
 		t.Fatalf("got %d patterns, want %d", len(got), len(want))
 	}
@@ -184,6 +192,16 @@ exact = true
 		if got[i].Kind != k {
 			t.Fatalf("pattern[%d].Kind = %v, want %v", i, got[i].Kind, k)
 		}
+	}
+	// 校验日期与年份槽位边界（1950..2099 / 1..12 / 1..31）
+	if _, ok := got[4].Match("2026.12.25"); !ok {
+		t.Fatal("expected valid date 2026.12.25")
+	}
+	if _, ok := got[4].Match("2026.13.25"); ok {
+		t.Fatal("expected invalid month 13 rejected")
+	}
+	if _, ok := got[5].Match("1080"); ok {
+		t.Fatal("expected 1080 rejected as year")
 	}
 }
 

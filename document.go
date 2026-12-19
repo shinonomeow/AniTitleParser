@@ -13,8 +13,7 @@ type bracketKind uint8
 const (
 	bracketNone   bracketKind = iota // 括号外裸文本
 	bracketSquare                    // [] 或 【】
-	bracketParen                     // () 或 （）
-	bracketBrace                     // {}
+	bracketParen                     // () / （） / {}
 )
 
 type delimKind uint8
@@ -43,7 +42,6 @@ type Block struct {
 	Bracket   bracketKind
 	DelimPrev delimKind
 	SplitBy   string
-	TailEp    bool
 	Kind      ruleset.TokenKind
 	Conf      confidence
 }
@@ -136,16 +134,7 @@ func (d *document) sameUnitAdjacent(left, right int, br bracketKind) bool {
 		return true
 	}
 	gap := d.cleaned[d.blocks[left].End:d.blocks[right].Start]
-	switch br {
-	case bracketSquare:
-		return !strings.ContainsAny(gap, "[]【】")
-	case bracketParen:
-		return !strings.ContainsAny(gap, "()（）")
-	case bracketBrace:
-		return !strings.ContainsAny(gap, "{}")
-	default:
-		return true
-	}
+	return !strings.ContainsAny(gap, "[]【】()（）{}")
 }
 
 func (d *document) rangeAllKind(start, end int, wantUnknown bool) bool {
@@ -214,60 +203,63 @@ func classifyLanguage(s string) scriptKind {
 	}
 }
 
-func trimTitlePunct(s string) string {
+func trimTitlePunct(s string, seps []string) string {
 	for len(s) > 0 {
-		b := s[0]
-		if isTrimASCII(b) {
-			s = s[1:]
+		if n := leadingTrimLen(s, seps); n > 0 {
+			s = s[n:]
 			continue
-		}
-		if b == '-' && (len(s) == 1 || s[1] == ' ' || s[1] == '\t') {
-			s = s[1:]
-			continue
-		}
-		if b >= utf8.RuneSelf {
-			r, sz := utf8.DecodeRuneInString(s)
-			if isTrimRune(r) {
-				s = s[sz:]
-				continue
-			}
 		}
 		break
 	}
 	for len(s) > 0 {
-		b := s[len(s)-1]
-		if isTrimASCII(b) {
-			s = s[:len(s)-1]
+		if n := trailingTrimLen(s, seps); n > 0 {
+			s = s[:len(s)-n]
 			continue
-		}
-		if b == '-' && (len(s) == 1 || s[len(s)-2] == ' ' || s[len(s)-2] == '\t') {
-			s = s[:len(s)-1]
-			continue
-		}
-		if b >= utf8.RuneSelf {
-			r, sz := utf8.DecodeLastRuneInString(s)
-			if isTrimRune(r) {
-				s = s[:len(s)-sz]
-				continue
-			}
 		}
 		break
 	}
 	return s
 }
 
-func isTrimASCII(b byte) bool {
-	switch b {
-	case ' ', '\t', '/', '|', '\\', '~', '_', '+':
-		return true
-	default:
-		return false
+func leadingTrimLen(s string, seps []string) int {
+	b := s[0]
+	if isTrimASCII(b) || (b == '-' && (len(s) == 1 || isSpaceByte(s[1]))) {
+		return 1
 	}
+	if b >= utf8.RuneSelf {
+		if r, sz := utf8.DecodeRuneInString(s); r == '★' || r == '　' {
+			return sz
+		}
+	}
+	for _, sep := range seps {
+		if sep = strings.TrimSpace(sep); sep != "" && strings.HasPrefix(s, sep) {
+			return len(sep)
+		}
+	}
+	return 0
 }
 
-func isTrimRune(r rune) bool {
-	switch r {
-	case '／', '｜', '❘', '⯎', '★', '　':
+func trailingTrimLen(s string, seps []string) int {
+	b := s[len(s)-1]
+	if isTrimASCII(b) || (b == '-' && (len(s) == 1 || isSpaceByte(s[len(s)-2]))) {
+		return 1
+	}
+	if b >= utf8.RuneSelf {
+		if r, sz := utf8.DecodeLastRuneInString(s); r == '★' || r == '　' {
+			return sz
+		}
+	}
+	for _, sep := range seps {
+		if sep = strings.TrimSpace(sep); sep != "" && strings.HasSuffix(s, sep) {
+			return len(sep)
+		}
+	}
+	return 0
+}
+
+func isTrimASCII(b byte) bool {
+	switch b {
+	case ' ', '\t', '\\', '~', '_', '+':
 		return true
 	default:
 		return false

@@ -96,7 +96,7 @@ type DictEntry struct {
 
 // 规则分两层：
 //   - 通用层：词表（[resolution]/[source]/[video]/[audio]/[container]/[sub_lang]/[sub_type]/[tags]/[combo]）、
-//     正则规则（[[season]]/[[episode]]/[[collection]]/[[version]]）、[noise]、[group_hint]、separators
+//     正则规则（[[season]]/[[episode]]/[[collection]]/[[version]]/[[date]]/[[year]]）、[noise]、[group_hint]、separators
 //   - 条件层：[[rule]] 自定义规则，命中 match / contains / regex 时可执行 replace、叠加规则、或用 set 直接修正字段
 //
 // [[group]] 作为已知字幕组词典（规范名与别名）。
@@ -110,6 +110,8 @@ type RuleSpec struct {
 	Episode    []PatternDef        `toml:"episode"`
 	Collection []PatternDef        `toml:"collection"`
 	Version    []PatternDef        `toml:"version"`
+	Date       []PatternDef        `toml:"date"`
+	Year       []PatternDef        `toml:"year"`
 	Separators []string            `toml:"separators"`
 }
 
@@ -131,6 +133,8 @@ func (r *RuleSpec) isEmpty() bool {
 		len(r.Episode) == 0 &&
 		len(r.Collection) == 0 &&
 		len(r.Version) == 0 &&
+		len(r.Date) == 0 &&
+		len(r.Year) == 0 &&
 		len(r.Separators) == 0
 }
 

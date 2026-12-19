@@ -41,6 +41,8 @@ func mergeRuleSpec(dst, src *RuleSpec, prependNewPatterns bool) {
 	dst.Episode = mergePatterns(dst.Episode, src.Episode, prependNewPatterns)
 	dst.Season = mergePatterns(dst.Season, src.Season, prependNewPatterns)
 	dst.Version = mergePatterns(dst.Version, src.Version, prependNewPatterns)
+	dst.Date = mergePatterns(dst.Date, src.Date, prependNewPatterns)
+	dst.Year = mergePatterns(dst.Year, src.Year, prependNewPatterns)
 	dst.Separators = appendUnique(dst.Separators, src.Separators...)
 }
 

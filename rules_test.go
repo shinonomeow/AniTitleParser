@@ -160,10 +160,21 @@ tags = ["Remux"]
 func TestCustomRulesFolder(t *testing.T) {
 	p := mustNew(t, WithRulesDir("custom_rules"))
 
-	// 1. 无分隔符的空格中英混排标题
+	// 1. 无分隔符的空格中英混排标题（含新增 Prejudice-Studio）
 	m1 := p.Parse("【极影字幕社】★4月新番 天国大魔境 Tengoku Daimakyou 第05话 GB 720P MP4（字幕社招人内详）")
 	if m1.Title != "天国大魔境" || m1.TitleEN != "Tengoku Daimakyou" || m1.Episode != 5 {
 		t.Errorf("rule 1 (space bilingual) failed: %+v", m1)
+	}
+	m1p := p.Parse("[Prejudice-Studio] 弹珠汽水瓶里的千岁同学 Chitose kun wa Ramune Bin no Naka - 23 [B-Intl WEB-DL 1080P AVC 8Bit AAC MKV][简繁内封]")
+	if m1p.Title != "弹珠汽水瓶里的千岁同学" || m1p.TitleEN != "Chitose kun wa Ramune Bin no Naka" || m1p.Episode != 23 || m1p.Source != "B-Intl" {
+		t.Errorf("rule 1 (Prejudice-Studio) failed: %+v", m1p)
+	}
+
+	// 2. GM-Team 多方括号双语 + Unicode 罗马数字季数
+	m2 := p.Parse("[GM-Team][国漫][逆天邪神 第2季][Against the Gods Ⅱ][2026][30-35][HEVC][GB][4K]")
+	if m2.Group() != "GM-Team" || m2.Title != "逆天邪神" || m2.TitleEN != "Against the Gods" ||
+		m2.Season != 2 || !m2.Collection || m2.EpisodeStart != 30 || m2.EpisodeEnd != 35 || m2.Year != 2026 {
+		t.Errorf("rule 2 (GM-Team) failed: %+v", m2)
 	}
 
 	// 3. 番名本身包含【...】
@@ -172,17 +183,44 @@ func TestCustomRulesFolder(t *testing.T) {
 		t.Errorf("rule 3 (inline bracket) failed: %+v", m3)
 	}
 
-	// 5. 欧美 BT 纯点号分隔与尾部 -GROUP
+	// 4. Himejoshi 专属分隔符 ⯎（同时触发首尾修剪）
+	m4 := p.Parse("[Himejoshi] ⯎ 死亡游戯で饭を食う。 ⯎ Shibou Yuugi de Meshi wo Kuu. ⯎ S01 (BD 1080p HEVC FLAC 简繁内封)")
+	if m4.Group() != "Himejoshi" || m4.Title != "死亡游戯で饭を食う。" || m4.TitleEN != "Shibou Yuugi de Meshi wo Kuu." || m4.Season != 1 {
+		t.Errorf("rule 4 (Himejoshi ⯎) failed: %+v", m4)
+	}
+
+	// 5. 欧美 BT 纯点号分隔与尾部 -GROUP，以及带括号/空格的混排点号清理
 	m5 := p.Parse("Sousou.no.Frieren.S01E28.1080p.WEB-DL.AAC.H.264-VARYG.mkv")
 	if m5.Group() != "VARYG" || m5.Title != "Sousou no Frieren" || m5.Season != 1 || m5.Episode != 28 ||
 		m5.Resolution != "1080p" || m5.Source != "WEB-DL" || m5.Container != "MKV" {
 		t.Errorf("rule 5 (BT dot scene) failed: %+v", m5)
 	}
+	m5Mix := p.Parse("头文字D.特别篇1-2.Initial.D.Extra.Stage1-2.多国语言.多国字幕_V2版(2026.12.12)(小水管,做种不定时)")
+	if m5Mix.Title != "头文字D 特别篇1-2 Initial D Extra Stage1-2 多国语言" || m5Mix.Year != 2026 || m5Mix.Version != 2 {
+		t.Errorf("rule 5 (mixed dot scene) failed: %+v", m5Mix)
+	}
 
-	// 6. 多语分段每段重复裸集数
+	// 6. [搬运] 多语分段每段重复裸集数（空格与粘连两种写法）
 	m6 := p.Parse("[搬运][Erai-raws] 罗梅莉亚战记 09|ロメリア戦记 09❘Romelia War Chronicle 09(1080P 繁简中字 多国字幕)")
 	if m6.Title != "罗梅莉亚战记" || m6.TitleJP != "ロメリア戦记" || m6.TitleEN != "Romelia War Chronicle" || m6.Episode != 9 {
 		t.Errorf("rule 6 (pipe repeated episode) failed: %+v", m6)
+	}
+	m6Glue := p.Parse("[搬运][Erai-raws]最强出涸らし王子の暗跃帝位争い12❘最强废渣王子暗中活跃于帝位之争12 1080P 繁简中字 多国字幕")
+	if m6Glue.Title != "最强废渣王子暗中活跃于帝位之争" || m6Glue.TitleJP != "最强出涸らし王子の暗跃帝位争い" || m6Glue.Episode != 12 {
+		t.Errorf("rule 6 (glued pipe repeated episode) failed: %+v", m6Glue)
+	}
+}
+
+func TestCustomDateAndYearRules(t *testing.T) {
+	p := mustNew(t, inline(`
+[[date]]
+id    = "cn_date"
+regex = '(?P<year>\d{4})年(?P<month>\d{1,2})月(?P<day>\d{1,2})日'
+exact = true
+`))
+	m := p.Parse("[某组] 某番 - 05 2026年7月15日 [1080p]")
+	if m.Title != "某番" || m.Episode != 5 || m.ReleaseDate != "2026年7月15日" || m.Year != 2026 {
+		t.Errorf("custom date rule failed: %+v", m)
 	}
 }
 
@@ -212,6 +250,8 @@ func TestRulesErrors(t *testing.T) {
 		"unknown group":      "[[episode]]\nregex = '(?P<ep>\\d+)'\n",
 		"bad regex":          "[[episode]]\nregex = '(?P<episode>\\d+'\n",
 		"empty regex":        "[[season]]\nregex = ''\n",
+		"bad date slot":      "[[date]]\nregex = '(?P<foo>\\d{4})'\n",
+		"empty year regex":   "[[year]]\nregex = ''\n",
 	}
 	for name, content := range cases {
 		if _, err := New(WithRulesReader(name, strings.NewReader(content))); err == nil {

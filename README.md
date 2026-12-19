@@ -3,22 +3,24 @@
 动漫标题结构化解析 Go 库。
 
 设计理念：
+
 - **核心只做基础识别，不堆特殊补丁**：Go 代码只负责括号切块、分隔符与 `exact` 词元切分、词表/正则标注与锚点消歧，不内置面向个别番名或非标排版的启发式补丁。
 - **疑难标题通过自定义 TOML 补充**：规则分为**通用层**（对所有标题生效）与**条件层**（`[[rule]]`），支持按字幕组或番剧关键字触发文本预处理 `replace`、叠加专属词表/正则/分隔符，或用 `set` 直接指定字段。
+- 重点目标是识别出标题,而不是对识别出所有标题, 只要有一份能识别的信息就好了
 
 ## 项目架构
 
 ```text
 .
-├── rules/                  # 内置默认规则（//go:embed）：media / subtitle / season / episode / noise / groups.toml
+├── rules/                  # 内置默认规则（//go:embed）：media / subtitle / season / episode / date / noise / groups.toml
 ├── metadata.go             # 公开结果 Metadata
 ├── parser.go               # 公开解析 API（Parser / New / Parse）
 ├── rules.go                # 规则加载选项（WithRulesDir / WithRulesFile / WithRulesReader / WithoutDefaults）
 ├── document.go             # 内部扁平 Block 结构与字符脚本判定
-├── tokenize.go             # 预处理、顶层括号切块、分隔符/exact/空白再划分
-├── annotate.go             # 整块快判与词表/日期/年份/正则标注
+├── tokenize.go             # 预处理、配对括号切块、分隔符/exact/空白再划分
+├── annotate.go             # 整块快判与词表/正则标注
 ├── resolve.go              # 右锚点消歧、基础纯数字集数与开头组名兜底、字段裁决
-├── title.go                # 按分隔符提取多语种标题、收敛重复尾集数与 {...} 别名补齐
+├── title.go                # 从首个标题承载单元按分隔符提取标题
 ├── internal/ruleset/       # TOML 规则解析、严格校验、分层合并、编译与 [[rule]] 条件匹配
 ├── parser_test.go          # 基础解析、边界、并发竞态与基准测试
 ├── mikan_test.go           # Mikan RSS 299 条真实样本回归与基准
@@ -39,15 +41,15 @@ go get github.com/shinonomeow/AniTitleParser
 package main
 
 import (
-	"fmt"
+ "fmt"
 
-	anititleparser "github.com/shinonomeow/AniTitleParser"
+ anititleparser "github.com/shinonomeow/AniTitleParser"
 )
 
 func main() {
-	meta := anititleparser.Parse("[LoliHouse] 2.5次元的诱惑 / 2.5-jigen no Ririsa - 01 [WebRip 1080p HEVC-10bit AAC][简繁内封字幕]")
-	fmt.Printf("Title=%s EN=%s Group=%s S%02dE%02d %s %s\n",
-		meta.Title, meta.TitleEN, meta.Group(), meta.Season, meta.Episode, meta.Resolution, meta.Source)
+ meta := anititleparser.Parse("[LoliHouse] 2.5次元的诱惑 / 2.5-jigen no Ririsa - 01 [WebRip 1080p HEVC-10bit AAC][简繁内封字幕]")
+ fmt.Printf("Title=%s EN=%s Group=%s S%02dE%02d %s %s\n",
+  meta.Title, meta.TitleEN, meta.Group(), meta.Season, meta.Episode, meta.Resolution, meta.Source)
 }
 ```
 
@@ -56,7 +58,7 @@ func main() {
 ```go
 p, err := anititleparser.New(anititleparser.WithRulesDir("./rules.d"))
 if err != nil {
-	panic(err)
+ panic(err)
 }
 meta := p.Parse(rawTitle)
 ```
@@ -88,8 +90,8 @@ MyStream = { exact = ["MyStream", "mystream-hd"], weak = ["MS"] }
 [remove]
 tags = ["HD"]
 
-# 季 / 集 / 合集 / 版本正则（[[season]] / [[episode]] / [[collection]] / [[version]]）
-# Go RE2 语法，自动整词大小写不敏感匹配；命名分组支持 season / episode / episode_end / version
+# 季 / 集 / 合集 / 版本 / 日期 / 年份正则（[[season]] / [[episode]] / [[collection]] / [[version]] / [[date]] / [[year]]）
+# Go RE2 语法，自动整词大小写不敏感匹配；命名分组支持 season / episode / episode_end / version / year / month / day
 [[episode]]
 id    = "ep_hui"
 regex = '第(?P<episode>\d+)回'
@@ -148,7 +150,7 @@ contains = ["Remux少女"]
 tags = ["Remux"]
 ```
 
-内置规则完整示例见 [rules/media.toml](rules/media.toml)、[rules/subtitle.toml](rules/subtitle.toml)、[rules/season.toml](rules/season.toml)、[rules/episode.toml](rules/episode.toml)、[rules/noise.toml](rules/noise.toml) 和 [rules/groups.toml](rules/groups.toml)。
+内置规则完整示例见 [rules/media.toml](rules/media.toml)、[rules/subtitle.toml](rules/subtitle.toml)、[rules/season.toml](rules/season.toml)、[rules/episode.toml](rules/episode.toml)、[rules/date.toml](rules/date.toml)、[rules/noise.toml](rules/noise.toml) 和 [rules/groups.toml](rules/groups.toml)。
 
 ## 测试与基准
 

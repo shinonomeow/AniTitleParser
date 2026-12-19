@@ -18,6 +18,18 @@ func disambiguate(doc *document, rules *ruleset.Compiled, bag *candidateBag) {
 			if entry, ok := rules.LookupDict(b.Text); ok && entry.StrictContext {
 				doc.setBlock(bi, entry.Kind, confContextual)
 				bag.addDictValues(b.Start, entry, confContextual)
+				continue
+			}
+			for _, p := range rules.Patterns() {
+				if p.Kind == ruleset.KindYear && !p.Exact {
+					if m, ok := p.Match(b.Text); ok {
+						doc.setBlock(bi, ruleset.KindYear, confContextual)
+						bag.media = append(bag.media, mediaCandidate{
+							kind: ruleset.KindYear, year: m.Year, pos: b.Start, conf: confContextual,
+						})
+						break
+					}
+				}
 			}
 		}
 	}
@@ -34,7 +46,7 @@ func disambiguate(doc *document, rules *ruleset.Compiled, bag *candidateBag) {
 func findPrimaryAnchor(doc *document) int {
 	for bi := range doc.blocks {
 		b := &doc.blocks[bi]
-		if b.Bracket == bracketBrace || b.Kind == ruleset.KindGroup {
+		if b.Kind == ruleset.KindGroup {
 			continue
 		}
 		if b.Kind.IsRightAnchor() {
@@ -46,9 +58,8 @@ func findPrimaryAnchor(doc *document) int {
 
 // findWeakEpisode 基础纯数字集数推断：1) "标题 - 01"  2) 独立方括号 "[01]"  3) 裸文本末尾数字
 func findWeakEpisode(doc *document, bag *candidateBag) {
-	emit := func(bi, n, prio int, tailEp bool) {
+	emit := func(bi, n, prio int) {
 		doc.setBlock(bi, ruleset.KindEpisode, confWeak)
-		doc.blocks[bi].TailEp = tailEp
 		bag.episodes = append(bag.episodes, episodeCandidate{
 			value: n, raw: doc.blocks[bi].Text, pos: doc.blocks[bi].Start, priority: prio, conf: confWeak,
 		})
@@ -64,7 +75,7 @@ func findWeakEpisode(doc *document, bag *candidateBag) {
 				}
 				if bi == end-1 || doc.blocks[bi+1].Kind.IsRightAnchor() {
 					if n, ok := parseEpisodeNumber(b.Text); ok {
-						emit(bi, n, 3, false)
+						emit(bi, n, 3)
 						return
 					}
 				}
@@ -77,7 +88,7 @@ func findWeakEpisode(doc *document, bag *candidateBag) {
 		_, end := doc.unitRange(start)
 		if end-start == 1 && doc.blocks[start].Bracket == bracketSquare && doc.blocks[start].Kind == ruleset.KindUnknown {
 			if n, ok := parseEpisodeNumber(doc.blocks[start].Text); ok {
-				emit(start, n, 2, false)
+				emit(start, n, 2)
 				return
 			}
 		}
@@ -94,7 +105,7 @@ func findWeakEpisode(doc *document, bag *candidateBag) {
 				}
 				if b.Kind == ruleset.KindUnknown {
 					if n, ok := parseEpisodeNumber(b.Text); ok {
-						emit(bi, n, 1, true)
+						emit(bi, n, 1)
 						return
 					}
 				}
@@ -115,7 +126,7 @@ func fallbackLeadingGroup(doc *document, bag *candidateBag) {
 		if !b0.enclosed() {
 			break
 		}
-		if b0.Bracket == bracketBrace || doc.rangeAllKnown(start, end) {
+		if doc.rangeAllKnown(start, end) {
 			start = end
 			continue
 		}
@@ -131,7 +142,7 @@ func fallbackLeadingGroup(doc *document, bag *candidateBag) {
 	hasLaterTitle := false
 	for start := candEnd; start < len(doc.blocks); {
 		_, end := doc.unitRange(start)
-		if doc.blocks[start].Bracket != bracketBrace && doc.rangeHasUnknown(start, end) {
+		if doc.rangeHasUnknown(start, end) {
 			hasLaterTitle = true
 			break
 		}

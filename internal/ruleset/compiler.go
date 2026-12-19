@@ -26,7 +26,7 @@ type Compiled struct {
 }
 
 func compile(cfg *Config) (*Compiled, error) {
-	// 跨类优先级固定为 collection → episode → season → version
+	// 跨类优先级固定为 collection → episode → season → version → date → year
 	var patterns []*Pattern
 	for _, group := range []struct {
 		kind TokenKind
@@ -36,6 +36,8 @@ func compile(cfg *Config) (*Compiled, error) {
 		{KindEpisode, cfg.Episode},
 		{KindSeason, cfg.Season},
 		{KindVersion, cfg.Version},
+		{KindDate, cfg.Date},
+		{KindYear, cfg.Year},
 	} {
 		ps, err := compilePatterns(group.kind, group.defs)
 		if err != nil {

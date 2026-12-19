@@ -34,16 +34,22 @@ regex = '第?(?P<episode>\d+)[-~](?P<episode_end>\d+)[话話集]?Fin'
 tag   = "Fin"
 exact = true
 
+# [Centaurea-Raws] 妙手小厨师 (伙头智多星) Mister Ajikko.ミスター味っ子 いただきますBOX (1987-1989) EP01-50 BDRip 1440X1080 X265 Main10p
+[[collection]]
+id    = "ep_range_ep"
+regex = 'EP?(?P<episode>\d+)[-~](?:EP?)?(?P<episode_end>\d+)'
+exact = true
+
 # 【安達與島村】【第01-02話】【1080P】【繁體中文】【AVC】
 [[collection]]
 id    = "ep_range_zh"
-regex = '第?(?P<episode>\d+)[-~](?P<episode_end>\d+)[话話集]'
+regex = '总?第?(?P<episode>\d+)[-~](?P<episode_end>\d+)[话話集]全?'
 exact = true
 
 # 【幻樱字幕组】【青梅竹马绝对不会输的恋爱喜剧 Osamake】【01~12】【BIG5_MP4】【1280X720】【合集】
 [[collection]]
 id    = "ep_range"
-regex = '第?(?P<episode>\d+)[-~](?P<episode_end>\d+)[话話集]?'
+regex = '总?第?(?P<episode>\d+)[-~](?P<episode_end>\d+)[话話集]?'
 
 # --- 集数（季+集在前，避免 S01E01v2 / S01E05.5 被提前截断） ---
 
@@ -83,10 +89,11 @@ id    = "ep_unit"
 regex = '(?P<episode>\d+(?:\.5)?)[话話集](?:v(?P<version>\d))?'
 exact = true
 
-# 【豌豆字幕组】[药屋少女的呢喃（药师少女的独语）/ Kusuriya no Hitorigoto S3][09(57)][简体][1080P][MP4]
+# [Inka-Subs] 马可·波罗的冒险.The Adventures of Marco Polo (1979) - Episode 42.NHK.日语.英文字幕
 [[episode]]
-id    = "ep_abs"
-regex = '(?P<episode>\d+(?:\.5)?)\(\d+(?:\.\d+)?\)'
+id    = "ep_word"
+regex = 'Episode[ _.]?(?P<episode>\d+(?:\.5)?)'
+exact = true
 
 # [MagicStar] 假面骑士Geats / 仮面ライダーギーツ EP33 [WEBDL] [1080p] [TTFC]【生】
 [[episode]]

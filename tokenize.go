@@ -9,15 +9,15 @@ import (
 )
 
 func cleanInput(s string) string {
-	if strings.ContainsAny(s, "\r\n") {
-		var b strings.Builder
-		b.Grow(len(s))
-		for i := 0; i < len(s); i++ {
-			if s[i] != '\r' && s[i] != '\n' {
-				b.WriteByte(s[i])
+	if strings.ContainsAny(s, "\r\n\u200b\ufeff") {
+		s = strings.Map(func(r rune) rune {
+			switch r {
+			case '\r', '\n', '\u200b', '\ufeff':
+				return -1
+			default:
+				return r
 			}
-		}
-		s = b.String()
+		}, s)
 	}
 	return strings.TrimSpace(s)
 }
@@ -33,75 +33,80 @@ func stripExtension(s string, rules *ruleset.Compiled) (string, string) {
 	return s, ""
 }
 
-func isReleaseDate(s string) (int, bool) {
-	if len(s) != 10 {
-		return 0, false
+// --- Pass 0: 按配对括号（含内层括号）切分扁平 Block 列表 ---
+
+func matchBracket(r rune) (closeR rune, kind bracketKind) {
+	switch r {
+	case '[':
+		return ']', bracketSquare
+	case '【':
+		return '】', bracketSquare
+	case '(':
+		return ')', bracketParen
+	case '（':
+		return '）', bracketParen
+	case '{':
+		return '}', bracketParen
+	default:
+		return 0, bracketNone
 	}
-	sep := s[4]
-	if (sep != '.' && sep != '-') || s[7] != sep {
-		return 0, false
-	}
-	y, okY := parseUint(s[0:4])
-	m, okM := parseUint(s[5:7])
-	d, okD := parseUint(s[8:10])
-	if !okY || !okM || !okD || y < 1950 || y > 2099 || m < 1 || m > 12 || d < 1 || d > 31 {
-		return 0, false
-	}
-	return y, true
 }
 
-// --- Pass 0: 按顶层配对括号初始化扁平 Block 列表 ---
-
-var bracketPairs = map[rune]struct {
-	close rune
-	kind  bracketKind
-}{
-	'[': {']', bracketSquare},
-	'【': {'】', bracketSquare},
-	'(': {')', bracketParen},
-	'（': {'）', bracketParen},
-	'{': {'}', bracketBrace},
+func hasMatchingClose(rest string, openR, closeR, outerClose rune) bool {
+	for _, r := range rest {
+		switch r {
+		case closeR:
+			return true
+		case openR:
+			return false
+		}
+		if outerClose != 0 && r == outerClose {
+			return false
+		}
+	}
+	return false
 }
 
 func splitBlocks(doc *document, s string) {
-	plainStart := 0
+	type frame struct {
+		close rune
+		kind  bracketKind
+	}
+	var buf [8]frame
+	stack := buf[:0]
+	curKind := func() bracketKind {
+		if len(stack) == 0 {
+			return bracketNone
+		}
+		return stack[len(stack)-1].kind
+	}
+	outerClose := func() rune {
+		if len(stack) == 0 {
+			return 0
+		}
+		return stack[len(stack)-1].close
+	}
+
+	segStart := 0
 	for i := 0; i < len(s); {
 		r, size := utf8.DecodeRuneInString(s[i:])
-		br, isOpen := bracketPairs[r]
-		if !isOpen {
+		if closeR, kind := matchBracket(r); kind != bracketNone && hasMatchingClose(s[i+size:], r, closeR, outerClose()) {
+			addBlock(doc, s, segStart, i, curKind())
+			stack = append(stack, frame{close: closeR, kind: kind})
 			i += size
+			segStart = i
 			continue
 		}
-		closePos, ok := findCloseBracket(s, i+size, r, br.close)
-		if !ok {
+		if len(stack) > 0 && r == stack[len(stack)-1].close {
+			addBlock(doc, s, segStart, i, curKind())
+			stack = stack[:len(stack)-1]
 			i += size
+			segStart = i
 			continue
 		}
-		addBlock(doc, s, plainStart, i, bracketNone)
-		addBlock(doc, s, i+size, closePos, br.kind)
-		_, closeSize := utf8.DecodeRuneInString(s[closePos:])
-		i = closePos + closeSize
-		plainStart = i
+		i += size
 	}
-	addBlock(doc, s, plainStart, len(s), bracketNone)
-}
-
-func findCloseBracket(s string, from int, open, close rune) (int, bool) {
-	depth := 1
-	for j := from; j < len(s); {
-		r, size := utf8.DecodeRuneInString(s[j:])
-		switch r {
-		case open:
-			depth++
-		case close:
-			depth--
-			if depth == 0 {
-				return j, true
-			}
-		}
-		j += size
-	}
-	return 0, false
+	addBlock(doc, s, segStart, len(s), bracketNone)
 }
 
 func addBlock(doc *document, s string, start, end int, kind bracketKind) {
@@ -138,7 +143,7 @@ func splitBlocksBySeparators(doc *document, rules *ruleset.Compiled) {
 	}
 	for bi := 0; bi < len(doc.blocks); {
 		b := doc.blocks[bi]
-		if b.Kind != ruleset.KindUnknown || b.Bracket == bracketBrace {
+		if b.Kind != ruleset.KindUnknown {
 			bi++
 			continue
 		}
@@ -176,7 +181,7 @@ func splitBlocksBySeparators(doc *document, rules *ruleset.Compiled) {
 func splitByExact(doc *document, rules *ruleset.Compiled) {
 	for bi := 0; bi < len(doc.blocks); {
 		b := doc.blocks[bi]
-		if b.Kind != ruleset.KindUnknown || b.Bracket == bracketBrace {
+		if b.Kind != ruleset.KindUnknown {
 			bi++
 			continue
 		}
@@ -187,7 +192,11 @@ func splitByExact(doc *document, rules *ruleset.Compiled) {
 
 		for i := 0; i < len(raw); {
 			if n := matchExactAt(raw, i, rules); n > 0 {
-				if st, ed, ok := trimSpan(raw, segStart, i); ok {
+				leftEnd := i
+				if leftEnd > segStart && raw[leftEnd-1] == '.' && (leftEnd-1 == segStart || raw[leftEnd-2] != '.') {
+					leftEnd--
+				}
+				if st, ed, ok := trimSpan(raw, segStart, leftEnd); ok {
 					parts = append(parts, subSpan{start: b.Start + st, end: b.Start + ed})
 				}
 				parts = append(parts, subSpan{
@@ -196,6 +205,9 @@ func splitByExact(doc *document, rules *ruleset.Compiled) {
 					splitBy: "exact",
 				})
 				i += n
+				if i < len(raw) && raw[i] == '.' && (i+1 >= len(raw) || raw[i+1] != '.') {
+					i++
+				}
 				segStart = i
 				hasExact = true
 				continue
@@ -217,7 +229,7 @@ func splitByExact(doc *document, rules *ruleset.Compiled) {
 func splitBySpaceAndDelims(doc *document) {
 	for bi := 0; bi < len(doc.blocks); {
 		b := doc.blocks[bi]
-		if b.Kind != ruleset.KindUnknown || b.Bracket == bracketBrace || b.SplitBy == "exact" {
+		if b.Kind != ruleset.KindUnknown || b.SplitBy == "exact" {
 			bi++
 			continue
 		}
@@ -298,22 +310,24 @@ func separatorAt(raw string, i int, separators []string) int {
 
 func matchExactAt(raw string, i int, rules *ruleset.Compiled) int {
 	tail := raw[i:]
+	best := 0
 	for _, re := range rules.ExactNoiseRegex() {
-		if loc := re.FindStringIndex(tail); loc != nil && loc[1] > 0 && hasExactBoundary(raw, i, i+loc[1]) {
-			return loc[1]
+		if loc := re.FindStringIndex(tail); loc != nil && loc[1] > best && hasExactBoundary(raw, i, i+loc[1]) {
+			best = loc[1]
 		}
 	}
 	for _, p := range rules.ExactPatterns() {
-		if n := p.MatchPrefix(tail); n > 0 && hasExactBoundary(raw, i, i+n) {
-			return n
+		if n := p.MatchPrefix(tail); n > best && hasExactBoundary(raw, i, i+n) {
+			best = n
 		}
 	}
 	for _, w := range rules.ExactWords() {
-		if n, ok := hasPrefixFold(tail, w); ok && hasExactBoundary(raw, i, i+n) {
-			return n
+		if n, ok := hasPrefixFold(tail, w); ok && n > best && hasExactBoundary(raw, i, i+n) {
+			best = n
+			break
 		}
 	}
-	return 0
+	return best
 }
 
 // hasExactBoundary 保证精确提取不会从英文单词中间或数字区间（如 01-02、1-4）中间截断

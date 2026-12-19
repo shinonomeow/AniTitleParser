@@ -33,6 +33,7 @@ WEB      = []
 BD       = []
 Baha     = { exact = ["Baha"] }
 B-Global = { exact = ["B-Global"] }
+B-Intl   = { exact = ["B-Intl"] }
 Bilibili = { exact = ["Bilibili"] }
 AT-X     = { exact = ["AT-X"] }
 ABEMA    = { exact = ["ABEMA"] }
@@ -53,7 +54,7 @@ TVer     = { exact = ["TVer"] }
 HEVC  = { exact = ["HEVC", "hevc2", "h265", "h.265", "x265", "x.265", "×265"] }
 AVC   = { exact = ["AVC", "h264", "h.264", "x264", "x.264", "×264"] }
 AV1   = { exact = ["AV1"] }
-10bit = { exact = ["10bit", "10-bit", "10bits", "hi10", "hi10p", "ma10p", "ma444-10p"] }
+10bit = { exact = ["10bit", "10-bit", "10bits", "hi10", "hi10p", "ma10p", "main10p", "ma444-10p"] }
 8bit  = { exact = ["8bit", "8-bit", "8bits"] }
 HDR   = { exact = ["HDR"] }
 HDR10 = { exact = ["HDR10", "hdr10+"] }
@@ -69,6 +70,7 @@ AC3    = { exact = ["AC3", "ac-3"] }
 TrueHD = { exact = ["TrueHD"], weak = ["thd"] }
 DTS    = { exact = ["DTS"] }
 DTS-HD = { exact = ["DTS-HD", "dts-hd ma", "dts-hd.ma", "dts-hdma"] }
+PCM    = { exact = ["PCM", "lpcm"] }
 MP3    = { exact = ["MP3"] }
 
 # 容器

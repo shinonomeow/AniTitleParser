@@ -36,6 +36,9 @@ const (
 	SlotEpisode
 	SlotEpisodeEnd
 	SlotVersion
+	SlotYear
+	SlotMonth
+	SlotDay
 )
 
 var slotNames = map[string]Slot{
@@ -43,12 +46,17 @@ var slotNames = map[string]Slot{
 	"episode":     SlotEpisode,
 	"episode_end": SlotEpisodeEnd,
 	"version":     SlotVersion,
+	"year":        SlotYear,
+	"month":       SlotMonth,
+	"day":         SlotDay,
 }
 
 // PatternMatch 一次正则匹配的捕获结果
 type PatternMatch struct {
 	Season, Episode, EpisodeEnd, Version int
+	Year, Month, Day                     int
 	HasSeason, HasEpisode, HasEnd        bool
+	HasYear, HasMonth, HasDay            bool
 	Point5                               bool
 	EpisodeRaw                           string
 }
@@ -82,6 +90,12 @@ func (p *Pattern) Match(text string) (PatternMatch, bool) {
 		case SlotVersion:
 			m.Version = v
 			verSt, verEd = st, ed
+		case SlotYear:
+			m.Year, m.HasYear = v, true
+		case SlotMonth:
+			m.Month, m.HasMonth = v, true
+		case SlotDay:
+			m.Day, m.HasDay = v, true
 		}
 	}
 	if epSt >= 0 && verSt == epEd+1 {
@@ -122,6 +136,15 @@ func (m *PatternMatch) valid() bool {
 		if m.EpisodeEnd <= m.Episode || m.EpisodeEnd > 3000 {
 			return false
 		}
+	}
+	if m.HasYear && (m.Year < 1950 || m.Year > 2099) {
+		return false
+	}
+	if m.HasMonth && (m.Month < 1 || m.Month > 12) {
+		return false
+	}
+	if m.HasDay && (m.Day < 1 || m.Day > 31) {
+		return false
 	}
 	return m.Version == 0 || (m.Version >= 1 && m.Version <= 9)
 }
@@ -169,7 +192,7 @@ func compilePattern(kind TokenKind, d PatternDef) (*Pattern, error) {
 		if name != "" {
 			s, ok := slotNames[name]
 			if !ok {
-				return nil, fmt.Errorf("unknown group name %q (allowed: season, episode, episode_end, version)", name)
+				return nil, fmt.Errorf("unknown group name %q (allowed: season, episode, episode_end, version, year, month, day)", name)
 			}
 			slot = s
 		}

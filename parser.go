@@ -53,7 +53,7 @@ func (p *Parser) Parse(raw string) *Metadata {
 		return meta
 	}
 
-	// 1. 剥离容器扩展名 + 顶层括号切块
+	// 1. 剥离容器扩展名 + 配对括号切块
 	s, meta.Container = stripExtension(s, p.rules.Base())
 	doc := newDocument(s)
 	splitBlocks(doc, s)

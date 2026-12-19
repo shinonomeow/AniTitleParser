@@ -1,0 +1,20 @@
+# 发布日期与年份规则（正则）
+#
+# - 整词匹配、大小写不敏感（自动包成 ^(?i:...)$），Go regexp（RE2）语法
+# - 命名分组 = 槽位：year（1950..2099）/ month（1..12）/ day（1..31）
+# - 默认 weak（[[year]] 仅在括号内或右锚点后生效，避免误伤含年份的番名）；
+#   exact = true 时在分词阶段直接从块内提取成独立词元
+
+# [梦蓝字幕组]New Doraemon 哆啦A梦新番[747][2023.02.25][AVC][1080P][GB_JP][MP4]
+[[date]]
+id    = "ymd_dot"
+regex = '(?P<year>\d{4})\.(?P<month>\d{2})\.(?P<day>\d{2})'
+
+[[date]]
+id    = "ymd_dash"
+regex = '(?P<year>\d{4})-(?P<month>\d{2})-(?P<day>\d{2})'
+
+# [YMDR][哥布林杀手][Goblin Slayer][2018][02][1080p] / (2024)
+[[year]]
+id    = "year"
+regex = '(?P<year>\d{4})'

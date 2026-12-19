@@ -73,11 +73,11 @@ func (b *candidateBag) addDictValues(pos int, e ruleset.DictEntry, conf confiden
 	}
 }
 
-// annotateWholeBlocks 在块内细化前先识别整块级的别名、噪声、字幕组与标签/年份，命中即不再细分
+// annotateWholeBlocks 在块内细化前先识别整块级的噪声、字幕组与标签，命中即不再细分
 func annotateWholeBlocks(doc *document, rules *ruleset.Compiled, bag *candidateBag) {
 	for bi := range doc.blocks {
 		b := &doc.blocks[bi]
-		if !b.enclosed() || b.Bracket == bracketBrace {
+		if !b.enclosed() {
 			continue
 		}
 		if rules.IsNoiseBlock(b.Text) {
@@ -106,11 +106,6 @@ func annotateWholeBlocks(doc *document, rules *ruleset.Compiled, bag *candidateB
 		if e, ok := rules.LookupDict(b.Text); ok && e.Kind == ruleset.KindTag {
 			doc.setBlock(bi, ruleset.KindTag, confStrong)
 			bag.addDictValues(b.Start, e, confStrong)
-			continue
-		}
-		if y, ok := parseYear(b.Text); ok {
-			doc.setBlock(bi, ruleset.KindYear, confStrong)
-			bag.media = append(bag.media, mediaCandidate{kind: ruleset.KindYear, year: y, pos: b.Start, conf: confStrong})
 		}
 	}
 }
@@ -124,7 +119,7 @@ func annotate(doc *document, rules *ruleset.Compiled, bag *candidateBag) {
 func annotateNoise(doc *document, rules *ruleset.Compiled) {
 	for bi := range doc.blocks {
 		b := &doc.blocks[bi]
-		if b.Bracket == bracketBrace || b.Kind != ruleset.KindUnknown {
+		if b.Kind != ruleset.KindUnknown {
 			continue
 		}
 		if rules.IsNoiseText(b.Text) {
@@ -171,11 +166,6 @@ func annotateMedia(doc *document, rules *ruleset.Compiled, bag *candidateBag) {
 				doc.setBlock(bi, entry.Kind, confStrong)
 				bag.addDictValues(b.Start, entry, confStrong)
 			}
-			continue
-		}
-		if y, ok := isReleaseDate(b.Text); ok {
-			doc.setBlock(bi, ruleset.KindDate, confStrong)
-			bag.media = append(bag.media, mediaCandidate{kind: ruleset.KindDate, value: b.Text, year: y, pos: b.Start, conf: confStrong})
 		}
 	}
 }
@@ -188,6 +178,9 @@ func annotatePatterns(doc *document, rules *ruleset.Compiled, bag *candidateBag)
 			continue
 		}
 		for _, p := range patterns {
+			if p.Kind == ruleset.KindYear && !p.Exact && !b.enclosed() {
+				continue
+			}
 			if m, ok := p.Match(b.Text); ok {
 				emitPattern(doc, bag, p, &m, bi)
 				break
@@ -225,19 +218,19 @@ func emitPattern(doc *document, bag *candidateBag, p *ruleset.Pattern, m *rulese
 		bag.versions = append(bag.versions, versionCandidate{
 			value: m.Version, pos: b.Start, conf: conf,
 		})
+	case ruleset.KindDate:
+		bag.media = append(bag.media, mediaCandidate{
+			kind: ruleset.KindDate, value: b.Text, year: m.Year, pos: b.Start, conf: conf,
+		})
+	case ruleset.KindYear:
+		bag.media = append(bag.media, mediaCandidate{
+			kind: ruleset.KindYear, year: m.Year, pos: b.Start, conf: conf,
+		})
 	}
 }
 
 func skipBlock(b *Block) bool {
-	return b.Bracket == bracketBrace || b.Kind != ruleset.KindUnknown
-}
-
-func parseYear(s string) (int, bool) {
-	if len(s) != 4 {
-		return 0, false
-	}
-	y, ok := parseUint(s)
-	return y, ok && y >= 1950 && y <= 2099
+	return b.Kind != ruleset.KindUnknown
 }
 
 func parseEpisodeNumber(s string) (int, bool) {

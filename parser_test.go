@@ -252,7 +252,6 @@ func TestParse(t *testing.T) {
 			wantGroup:       "",
 			wantTitle:       "NUKITASHI住在拔作岛上的我该如何是好？",
 			wantTitleZH:     "NUKITASHI住在拔作岛上的我该如何是好？",
-			wantTitleJP:     "ぬきたし THE ANIMATION",
 			wantRes:         "1080p",
 			wantEp:          6,
 			wantSub:         "简繁",
@@ -457,8 +456,8 @@ func TestParse(t *testing.T) {
 			name:            "英文 BT 点分隔发布",
 			content:         "Sousou.no.Frieren.S01E28.1080p.WEB-DL.AAC.H.264-VARYG.mkv",
 			wantGroup:       "",
-			wantTitle:       "Sousou.no.Frieren.",
-			wantTitleEN:     "Sousou.no.Frieren.",
+			wantTitle:       "Sousou.no.Frieren",
+			wantTitleEN:     "Sousou.no.Frieren",
 			wantRes:         "1080p",
 			wantSource:      "WEB-DL",
 			wantContainer:   "MKV",
@@ -598,10 +597,21 @@ func TestEdgeCases(t *testing.T) {
 	if mTVB.Source != "TVB" || mTVB.Episode != 12 || !reflect.DeepEqual(mTVB.Tags, []string{"粤语"}) {
 		t.Errorf("compound source+tag unexpected: %+v", mTVB)
 	}
-	// 连续多个修饰圆括号跨块双语标题
+	// 连续多个修饰圆括号（年份 + 噪声）不污染主标题与 Tags
 	mParen := Parse("[LoliHouse] 某部新番(2024)(无修版) / Some Anime - 03 [1080p]")
-	if mParen.TitleZH != "某部新番" || mParen.TitleEN != "Some Anime" || mParen.Year != 2024 || mParen.Episode != 3 {
-		t.Errorf("multi-paren bilingual unexpected: %+v", mParen)
+	if mParen.Title != "某部新番" || mParen.Year != 2024 || mParen.Episode != 3 || len(mParen.Tags) != 0 {
+		t.Errorf("multi-paren unexpected: %+v", mParen)
+	}
+	// 零宽空白清理 + 新增通用媒体词（B-Intl / Main10p / LPCM / 繁简 / 总第X~Y）
+	mZws := Parse("\u200b\u200b[Prejudice-Studio] 某番 - 01 [B-Intl WEB-DL 1080P Main10p LPCM][繁简内封]")
+	if mZws.Group() != "Prejudice-Studio" || mZws.Title != "某番" || mZws.Source != "B-Intl" ||
+		!reflect.DeepEqual(mZws.VideoCodecs, []string{"10bit"}) ||
+		!reflect.DeepEqual(mZws.AudioCodecs, []string{"PCM"}) || mZws.Sub() != "简繁" {
+		t.Errorf("zws & new media terms unexpected: %+v", mZws)
+	}
+	mTotalRange := Parse("[晚街与灯][从零开始的异世界生活 第四季][总第67~85][WebRip][1080P]")
+	if !mTotalRange.Collection || mTotalRange.EpisodeStart != 67 || mTotalRange.EpisodeEnd != 85 {
+		t.Errorf("total ep range unexpected: %+v", mTotalRange)
 	}
 	// AniBT 真实样本：逗号分隔编码 + 点号平台来源 + ADN/EN/Pre-Air
 	mGecko := Parse("[Gecko] 正能量企鹅 / Koupen-chan - S01E88 (コウペンちゃん; Koupen Chan) [ABEMA.WEB-DL 1080P AVC, AAC][C867FB54]")
@@ -614,6 +624,28 @@ func TestEdgeCases(t *testing.T) {
 	if mToons.Group() != "ToonsHub" || mToons.Episode != 10 || mToons.Version != 2 ||
 		mToons.Source != "ADN" || mToons.Container != "MKV" || mToons.Sub() != "英" {
 		t.Errorf("anibt toonshub unexpected: %+v", mToons)
+	}
+	// Episode XX 与 EPxx-xx 合集格式
+	mEpWord := Parse("[Inka-Subs] 马可·波罗的冒险.The Adventures of Marco Polo (1979) - Episode 42.NHK.日语.英文字幕")
+	if mEpWord.Episode != 42 || mEpWord.Title != "马可·波罗的冒险.The Adventures of Marco Polo" {
+		t.Errorf("episode word unexpected: %+v", mEpWord)
+	}
+	mEpRange := Parse("[Centaurea-Raws] 妙手小厨师 (伙头智多星) Mister Ajikko.ミスター味っ子 いただきますBOX (1987-1989) EP01-50 BDRip 1440X1080 X265 Main10p")
+	if !mEpRange.Collection || mEpRange.EpisodeStart != 1 || mEpRange.EpisodeEnd != 50 || mEpRange.Title != "妙手小厨师" {
+		t.Errorf("ep range prefix unexpected: %+v", mEpRange)
+	}
+	mEpPair := Parse("未来少年柯南.Future.Boy.Conan.Disc3.EP14-EP20.Remux.2160P.HEVC")
+	if !mEpPair.Collection || mEpPair.EpisodeStart != 14 || mEpPair.EpisodeEnd != 20 || mEpPair.Title != "未来少年柯南.Future.Boy.Conan.Disc3" {
+		t.Errorf("ep pair prefix unexpected: %+v", mEpPair)
+	}
+	// 内嵌括号统一拆块：剥离括号内重复译名、识别带总集数的合集区间及漏闭合外层括号
+	mNestedColl := Parse("[豌豆字幕组&LoliHouse] 关于我转生变成史莱姆这档事 第四季 / Tensei Shitara Slime Datta Ken 4th Season [01-24(73-96) 合集][WebRip 1080p]")
+	if !mNestedColl.Collection || mNestedColl.EpisodeStart != 1 || mNestedColl.EpisodeEnd != 24 || mNestedColl.Season != 4 {
+		t.Errorf("nested collection range unexpected: %+v", mNestedColl)
+	}
+	mNestedAlias := Parse("[丸子家族][樱桃小丸子第二期(Chibi Maruko-chan II)][1560][2026.12.13][BIG5][1080P][MP4]")
+	if mNestedAlias.Title != "樱桃小丸子" || mNestedAlias.TitleEN != "" || mNestedAlias.Season != 2 || mNestedAlias.Episode != 1560 {
+		t.Errorf("nested alias bracket unexpected: %+v", mNestedAlias)
 	}
 }
 

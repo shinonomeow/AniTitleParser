@@ -10,6 +10,7 @@
       "groups": [
         "喵萌奶茶屋"
       ],
+      "year": 2024,
       "resolution": "1080p",
       "sub_langs": [
         "繁",
@@ -29,6 +30,7 @@
       "groups": [
         "喵萌奶茶屋"
       ],
+      "year": 2024,
       "resolution": "1080p",
       "sub_langs": [
         "简",
@@ -173,6 +175,7 @@
       "groups": [
         "喵萌奶茶屋"
       ],
+      "year": 2024,
       "resolution": "1080p",
       "sub_langs": [
         "繁",
@@ -192,6 +195,7 @@
       "groups": [
         "喵萌奶茶屋"
       ],
+      "year": 2024,
       "resolution": "1080p",
       "sub_langs": [
         "简",
@@ -1467,7 +1471,6 @@
     "meta": {
       "title": "与暗黑召唤师秘密恋爱中",
       "title_zh": "与暗黑召唤师秘密恋爱中",
-      "title_en": "Dark Summoner to Dekiteiru",
       "episode": 9,
       "episode_raw": "09",
       "groups": [
@@ -1483,7 +1486,6 @@
         "AAC"
       ],
       "tags": [
-        "无修版",
         "无字幕"
       ]
     }
@@ -1609,9 +1611,9 @@
   {
     "raw": "[搬运][Erai-raws]僵尸搜索中 08|ゾンビさがしてます 08|I'M LOOKING FOR A ZOMBIE 08(1080P 无中文 多国字幕)",
     "meta": {
-      "title": "僵尸搜索中",
-      "title_zh": "僵尸搜索中",
-      "title_jp": "ゾンビさがしてます",
+      "title": "僵尸搜索中 08",
+      "title_zh": "僵尸搜索中 08",
+      "title_jp": "ゾンビさがしてます 08",
       "title_en": "I'M LOOKING FOR A ZOMBIE",
       "episode": 8,
       "episode_raw": "08",
@@ -1742,8 +1744,6 @@
     "meta": {
       "title": "与暗黑召唤师秘密恋爱中",
       "title_zh": "与暗黑召唤师秘密恋爱中",
-      "title_jp": "ダークサモナーとデキている",
-      "title_en": "I'm Dating a Dark Summoner",
       "episode": 9,
       "episode_raw": "09",
       "resolution": "1080p",
@@ -1758,10 +1758,7 @@
         "简",
         "繁"
       ],
-      "sub_type": "PGS",
-      "tags": [
-        "完全无修版"
-      ]
+      "sub_type": "PGS"
     }
   },
   {
@@ -1816,10 +1813,7 @@
         "繁",
         "日"
       ],
-      "sub_type": "内嵌",
-      "tags": [
-        "无修正"
-      ]
+      "sub_type": "内嵌"
     }
   },
   {
@@ -1847,18 +1841,14 @@
         "简",
         "日"
       ],
-      "sub_type": "内嵌",
-      "tags": [
-        "无修正"
-      ]
+      "sub_type": "内嵌"
     }
   },
   {
     "raw": "[Himejoshi] ⯎ 死亡游戯で饭を食う。 ⯎ Shibou Yuugi de Meshi wo Kuu. ⯎ S01 (BD 1080p HEVC FLAC 简繁内封)",
     "meta": {
-      "title": "死亡游戯で饭を食う。",
-      "title_jp": "死亡游戯で饭を食う。",
-      "title_en": "Shibou Yuugi de Meshi wo Kuu.",
+      "title": "⯎ 死亡游戯で饭を食う。 ⯎ Shibou Yuugi de Meshi wo Kuu. ⯎",
+      "title_jp": "⯎ 死亡游戯で饭を食う。 ⯎ Shibou Yuugi de Meshi wo Kuu. ⯎",
       "season": 1,
       "season_raw": "S01",
       "episode": 0,
@@ -1983,9 +1973,9 @@
   {
     "raw": "[搬运][Erai-raws]装备我最强 10|テムパル~アイテムの力~ 10| Overgeared 10 ( 1080P 繁简中字 多国字幕)",
     "meta": {
-      "title": "装备我最强",
-      "title_zh": "装备我最强",
-      "title_jp": "テムパル~アイテムの力",
+      "title": "装备我最强 10",
+      "title_zh": "装备我最强 10",
+      "title_jp": "テムパル~アイテムの力~ 10",
       "title_en": "Overgeared",
       "episode": 10,
       "episode_raw": "10",
@@ -2032,8 +2022,8 @@
   {
     "raw": "[搬运][ToonsHub]战车椅子 09|戦车椅子 09| TANK CHAIR 09 (1080P 繁简中字 多国字幕)",
     "meta": {
-      "title": "战车椅子",
-      "title_zh": "战车椅子",
+      "title": "战车椅子 09",
+      "title_zh": "战车椅子 09",
       "title_en": "TANK CHAIR",
       "episode": 9,
       "episode_raw": "09",
@@ -3871,8 +3861,6 @@
     "meta": {
       "title": "名侦探光之美少女！",
       "title_zh": "名侦探光之美少女！",
-      "title_jp": "名探侦プリキュア！",
-      "title_en": "Meitantei Precure!",
       "episode": 43,
       "episode_raw": "43",
       "resolution": "1080p",
@@ -4129,8 +4117,8 @@
   {
     "raw": "[V4版][BlackRabbit] 未来少年柯南.日语+英文+纯背景音乐.英文+法文+意大利文+德文+西班牙文+日文+漫画图字幕.Future Boy Conan (1978) - S01 [Bluray-1080p][Opus 2.0][Dual Audio]V4修正版(此版本是Crash-Remux压制版)",
     "meta": {
-      "title": "未来少年柯南.",
-      "title_zh": "未来少年柯南.",
+      "title": "未来少年柯南",
+      "title_zh": "未来少年柯南",
       "season": 1,
       "season_raw": "S01",
       "episode": 0,
@@ -5110,8 +5098,8 @@
   {
     "raw": "动画游记：马可·波罗历险记.1979.EP03.日语.简体+繁体+英文+韩文+俄文+法文+德文+希腊文+意大利文.NHK.WEBrip.1080P.H264.10bit.2×Audio.9×Sub-ZF_V2.mkv(持续缓慢更新中)",
     "meta": {
-      "title": "动画游记：马可·波罗历险记.1979.",
-      "title_zh": "动画游记：马可·波罗历险记.1979.",
+      "title": "动画游记：马可·波罗历险记.1979",
+      "title_zh": "动画游记：马可·波罗历险记.1979",
       "episode": 3,
       "episode_raw": "03",
       "version": 2,
@@ -5301,8 +5289,8 @@
   {
     "raw": "[搬运][Geoko]苍き伝承 ウェルシュ＆シェダー 09|Aoki Denshou: Welsh \u0026 Shedar 09(1080P 无字幕)",
     "meta": {
-      "title": "苍き伝承 ウェルシュ＆シェダー",
-      "title_jp": "苍き伝承 ウェルシュ＆シェダー",
+      "title": "苍き伝承 ウェルシュ＆シェダー 09",
+      "title_jp": "苍き伝承 ウェルシュ＆シェダー 09",
       "title_en": "Aoki Denshou: Welsh \u0026 Shedar",
       "episode": 9,
       "episode_raw": "09",
@@ -5318,9 +5306,9 @@
   {
     "raw": "[搬运][Erai-raws] 罗梅莉亚战记 09|ロメリア戦记 09❘Romelia War Chronicle 09(1080P 繁简中字 多国字幕)",
     "meta": {
-      "title": "罗梅莉亚战记",
-      "title_zh": "罗梅莉亚战记",
-      "title_jp": "ロメリア戦记",
+      "title": "罗梅莉亚战记 09",
+      "title_zh": "罗梅莉亚战记 09",
+      "title_jp": "ロメリア戦记 09",
       "title_en": "Romelia War Chronicle",
       "episode": 9,
       "episode_raw": "09",
@@ -5899,8 +5887,8 @@
   {
     "raw": "大神偷卡门.Carmen.Sandiego.2019 - 2021.WEB-DL.1080p",
     "meta": {
-      "title": "大神偷卡门.Carmen.Sandiego.2019 - 2021.",
-      "title_zh": "大神偷卡门.Carmen.Sandiego.2019 - 2021.",
+      "title": "大神偷卡门.Carmen.Sandiego.2019 - 2021",
+      "title_zh": "大神偷卡门.Carmen.Sandiego.2019 - 2021",
       "episode": 0,
       "resolution": "1080p",
       "source": "WEB-DL"
@@ -5911,14 +5899,13 @@
     "meta": {
       "title": "大神偷卡门.Carmen Sandiego",
       "title_zh": "大神偷卡门.Carmen Sandiego",
-      "title_en": "Season",
       "episode": 0,
       "collection": true,
       "episode_start": 1,
       "episode_end": 4,
       "year": 2019,
       "resolution": "1080p",
-      "source": "WEB-DL",
+      "source": "Netflix",
       "video_codecs": [
         "HEVC",
         "10bit"
@@ -5931,8 +5918,8 @@
   {
     "raw": "大神偷卡门1-4季合集.中字.Carmen.Sandiego.S01-04.Pack",
     "meta": {
-      "title": "大神偷卡门1-4季合集.中字.Carmen.Sandiego.",
-      "title_zh": "大神偷卡门1-4季合集.中字.Carmen.Sandiego.",
+      "title": "大神偷卡门1-4季合集.中字.Carmen.Sandiego",
+      "title_zh": "大神偷卡门1-4季合集.中字.Carmen.Sandiego",
       "episode": 0,
       "collection": true
     }
@@ -7055,9 +7042,8 @@
   {
     "raw": "【豌豆字幕组】[药屋少女的呢喃（药师少女的独语）/ Kusuriya no Hitorigoto S3][09(57)][繁体][1080P][MP4]",
     "meta": {
-      "title": "药屋少女的呢喃（药师少女的独语）",
-      "title_zh": "药屋少女的呢喃（药师少女的独语）",
-      "title_en": "Kusuriya no Hitorigoto",
+      "title": "药屋少女的呢喃",
+      "title_zh": "药屋少女的呢喃",
       "season": 3,
       "season_raw": "S3",
       "episode": 9,
@@ -7075,9 +7061,8 @@
   {
     "raw": "【豌豆字幕组】[药屋少女的呢喃（药师少女的独语）/ Kusuriya no Hitorigoto S3][09(57)][简体][1080P][MP4]",
     "meta": {
-      "title": "药屋少女的呢喃（药师少女的独语）",
-      "title_zh": "药屋少女的呢喃（药师少女的独语）",
-      "title_en": "Kusuriya no Hitorigoto",
+      "title": "药屋少女的呢喃",
+      "title_zh": "药屋少女的呢喃",
       "season": 3,
       "season_raw": "S3",
       "episode": 9,
