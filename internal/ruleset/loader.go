@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -13,7 +14,7 @@ import (
 
 // Source 一个待加载的规则来源
 type Source struct {
-	Name string // 用于报错定位（文件路径或自定义名）
+	Name string
 	Data string
 }
 
@@ -62,7 +63,7 @@ func ReadFiles(paths ...string) ([]Source, error) {
 	return out, nil
 }
 
-// Decode 严格解析单个规则文件：出现未知键直接报错
+// Decode 严格解析单个规则文件：出现未知键或非法字段直接报错
 func Decode(name, data string) (*Config, error) {
 	cfg := &Config{}
 	md, err := toml.Decode(data, cfg)
@@ -80,11 +81,13 @@ func Decode(name, data string) (*Config, error) {
 		return nil, fmt.Errorf("%s: %w", name, err)
 	}
 
-	// 记录 [lexicon.<字段>] 里标准值的书写顺序（Go 的 map 不保留顺序）
+	// 记录 [<字段>] 中标准值的书写顺序（用于 sub_lang 排序与 sub_type 优先级）
 	cfg.Lexicon.order = map[string][]string{}
 	for _, k := range md.Keys() {
-		if len(k) == 3 && k[0] == "lexicon" {
-			cfg.Lexicon.order[k[1]] = append(cfg.Lexicon.order[k[1]], k[2])
+		if len(k) == 2 {
+			if _, ok := fieldKinds[k[0]]; ok {
+				cfg.Lexicon.order[k[0]] = append(cfg.Lexicon.order[k[0]], k[1])
+			}
 		}
 	}
 	return cfg, nil
@@ -100,12 +103,37 @@ func validate(cfg *Config) error {
 		}
 	}
 	for i, rp := range cfg.Rules {
-		if len(rp.Match) == 0 {
-			return fmt.Errorf("rule[%d]: missing match", i)
+		if len(rp.Match) == 0 && len(rp.Contains) == 0 && strings.TrimSpace(rp.Regex) == "" {
+			return fmt.Errorf("rule[%d]: missing condition (need at least one of match / contains / regex)", i)
 		}
 		for j, m := range rp.Match {
 			if strings.TrimSpace(m) == "" {
 				return fmt.Errorf("rule[%d].match[%d]: empty term", i, j)
+			}
+		}
+		for j, c := range rp.Contains {
+			if strings.TrimSpace(c) == "" {
+				return fmt.Errorf("rule[%d].contains[%d]: empty term", i, j)
+			}
+		}
+		if rp.Regex != "" {
+			if strings.TrimSpace(rp.Regex) == "" {
+				return fmt.Errorf("rule[%d].regex: empty regex", i)
+			}
+			if _, err := regexp.Compile(`(?i:` + rp.Regex + `)`); err != nil {
+				return fmt.Errorf("rule[%d].regex: %w", i, err)
+			}
+		}
+		for j, rep := range rp.Replace {
+			hasFrom := rep.From != ""
+			hasRe := rep.Regex != ""
+			if hasFrom == hasRe {
+				return fmt.Errorf("rule[%d].replace[%d]: specify exactly one of from or regex", i, j)
+			}
+			if hasRe {
+				if _, err := regexp.Compile(`(?i:` + rep.Regex + `)`); err != nil {
+					return fmt.Errorf("rule[%d].replace[%d].regex: %w", i, j, err)
+				}
 			}
 		}
 		if err := validateRemove(fmt.Sprintf("rule[%d].remove", i), rp.Remove); err != nil {
@@ -122,15 +150,4 @@ func validateRemove(prefix string, remove map[string][]string) error {
 		}
 	}
 	return nil
-}
-
-func sortedKeysExcept[V any](m map[string]V, skip map[string]bool) []string {
-	var keys []string
-	for k := range m {
-		if !skip[k] {
-			keys = append(keys, k)
-		}
-	}
-	sort.Strings(keys)
-	return keys
 }

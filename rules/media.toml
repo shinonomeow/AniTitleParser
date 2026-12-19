@@ -1,81 +1,81 @@
 # 媒体技术词表：分辨率、片源、视频编码、音频编码、容器
 #
-# 词条写法（大小写不敏感，标准值本身默认算 exact）：
-#   - 全确定简写：标准值 = ["其他写法", ...]
-#   - 区分确定/不确定：标准值 = { exact = [...], weak = [...] }
-#     其中 exact 为精确无歧义写法（分词阶段直接提取），weak 为易误伤标题的短词（仅整词上下文生效）
+# 词条写法（大小写不敏感，默认全为 weak，仅确认无歧义的显式标 exact）：
+#   - 默认 weak（仅整词上下文生效）：标准值 = []  或  标准值 = ["其他写法", ...]
+#   - 显式标 exact（分词阶段直接提取）：标准值 = { exact = [...], weak = [...] }
+#     标准值本身若需 exact 也写入 exact 列表，未写入则默认算 weak
 # 删除内置词条：[remove] container = ["MKV"]
 
 # 分辨率
-[lexicon.resolution]
-480p  = { exact = ["640x480"], weak = ["480"] }
-540p  = []
-576p  = []
-720p  = { exact = ["1280x720", "1280×720"], weak = ["720"] }
-1080p = { exact = ["1080i", "1920x1080", "1920×1080"], weak = ["1080"] }
-1440p = ["2560x1440"]
-2160p = { exact = ["4k", "3840x2160", "3840×2160"], weak = ["2160", "uhd"] }
-4320p = ["8k"]
+[resolution]
+480p  = { exact = ["480p", "640x480", "640×480"], weak = ["480"] }
+540p  = { exact = ["540p"] }
+576p  = { exact = ["576p"] }
+720p  = { exact = ["720p", "1280x720", "1280×720"], weak = ["720"] }
+1080p = { exact = ["1080p", "1080i", "1920x1080", "1920×1080"], weak = ["1080"] }
+1440p = { exact = ["1440p", "2560x1440", "2560×1440"] }
+2160p = { exact = ["2160p", "4k", "uhd", "3840x2160", "3840×2160"], weak = ["2160"] }
+4320p = { exact = ["4320p", "8k"] }
 
 # 片源介质与发行平台
-[lexicon.source]
-WEB-DL   = ["webdl"]
-WebRip   = ["web-rip"]
-BDRip    = ["bd-rip"]
-BDRemux  = []
-BluRay   = ["blu-ray"]
-JPBD     = []
-DVDRip   = []
-TVRip    = []
-HDRip    = []
-HDTV     = []
-WEB      = { weak = ["WEB"] }
-BD       = { weak = ["BD"] }
-Baha     = []
-B-Global = []
-Bilibili = []
-AT-X     = []
-ABEMA    = []
-HIDIVE   = []
-ViuTV    = []
-TVB      = { weak = ["TVB"] }
-CR       = { weak = ["CR"] }
-TTFC     = { weak = ["TTFC"] }
-Netflix  = { weak = ["nf"] }
-NHK      = { weak = ["NHK"] }
-AMZN     = { weak = ["AMZN"] }
-DSNP     = { weak = ["DSNP"] }
-ADN      = { weak = ["ADN"] }
-TVer     = { weak = ["TVer"] }
+[source]
+WEB-DL   = { exact = ["WEB-DL", "webdl"] }
+WebRip   = { exact = ["WebRip", "web-rip"] }
+BDRip    = { exact = ["BDRip", "bd-rip"] }
+BDRemux  = { exact = ["BDRemux"] }
+BluRay   = { exact = ["BluRay", "blu-ray"] }
+JPBD     = { exact = ["JPBD"] }
+DVDRip   = { exact = ["DVDRip"] }
+TVRip    = { exact = ["TVRip"] }
+HDRip    = { exact = ["HDRip"] }
+HDTV     = { exact = ["HDTV"] }
+WEB      = []
+BD       = []
+Baha     = { exact = ["Baha"] }
+B-Global = { exact = ["B-Global"] }
+Bilibili = { exact = ["Bilibili"] }
+AT-X     = { exact = ["AT-X"] }
+ABEMA    = { exact = ["ABEMA"] }
+HIDIVE   = { exact = ["HIDIVE"] }
+ViuTV    = { exact = ["ViuTV"] }
+TVB      = []
+CR       = []
+TTFC     = { exact = ["TTFC"] }
+Netflix  = { exact = ["Netflix"], weak = ["nf"] }
+NHK      = []
+AMZN     = { exact = ["AMZN"] }
+DSNP     = { exact = ["DSNP"] }
+ADN      = []
+TVer     = { exact = ["TVer"] }
 
 # 视频编码 / 位深
-[lexicon.video]
-HEVC  = ["hevc2", "h265", "h.265", "x265", "x.265", "×265"]
-AVC   = ["h264", "h.264", "x264", "x.264", "×264"]
-AV1   = []
-10bit = ["10-bit", "10bits", "hi10", "hi10p", "ma10p", "ma444-10p"]
-8bit  = ["8-bit", "8bits"]
-HDR   = { weak = ["HDR"] }
-HDR10 = []
+[video]
+HEVC  = { exact = ["HEVC", "hevc2", "h265", "h.265", "x265", "x.265", "×265"] }
+AVC   = { exact = ["AVC", "h264", "h.264", "x264", "x.264", "×264"] }
+AV1   = { exact = ["AV1"] }
+10bit = { exact = ["10bit", "10-bit", "10bits", "hi10", "hi10p", "ma10p", "ma444-10p"] }
+8bit  = { exact = ["8bit", "8-bit", "8bits"] }
+HDR   = { exact = ["HDR"] }
+HDR10 = { exact = ["HDR10", "hdr10+"] }
 
 # 音频编码
-[lexicon.audio]
-AAC    = ["aacx2", "aacx3", "aac2.0", "aac5.1"]
-FLAC   = ["flacx2", "flacx3"]
-DDP    = ["ddp2.0", "ddp5.1"]
-EAC3   = ["e-ac-3"]
-OPUS   = []
-AC3    = ["ac-3"]
-TrueHD = { weak = ["thd"] }
-DTS    = { weak = ["DTS"] }
-DTS-HD = []
-MP3    = { weak = ["MP3"] }
+[audio]
+AAC    = { exact = ["AAC", "aacx2", "aacx3", "aac2.0", "aac5.1"] }
+FLAC   = { exact = ["FLAC", "flacx2", "flacx3"] }
+DDP    = { exact = ["DDP", "ddp2.0", "ddp5.1"] }
+EAC3   = { exact = ["EAC3", "e-ac-3", "e-ac3"] }
+OPUS   = { exact = ["OPUS"] }
+AC3    = { exact = ["AC3", "ac-3"] }
+TrueHD = { exact = ["TrueHD"], weak = ["thd"] }
+DTS    = { exact = ["DTS"] }
+DTS-HD = { exact = ["DTS-HD", "dts-hd ma", "dts-hd.ma", "dts-hdma"] }
+MP3    = { exact = ["MP3"] }
 
 # 容器
-[lexicon.container]
-MP4  = []
-MKV  = []
-AVI  = { weak = ["AVI"] }
-RMVB = []
-WEBM = []
-TS   = { weak = ["TS"] }
+[container]
+MP4  = { exact = ["MP4"] }
+MKV  = { exact = ["MKV"] }
+AVI  = []
+RMVB = { exact = ["RMVB"] }
+WEBM = { exact = ["WEBM"] }
+TS   = []

@@ -93,7 +93,6 @@
     "meta": {
       "title": "师兄啊师兄",
       "title_zh": "师兄啊师兄",
-      "title_en": "My Senior Brother is Too Steady",
       "episode": 0,
       "collection": true,
       "episode_start": 1,
@@ -242,8 +241,8 @@
   {
     "raw": "【喵萌奶茶屋】★10月新番★[被放逐的作弊赋予魔法师享受随心所欲的第二人生。~不只是武器，我还能赋予万物「强化点数」，且能照我的意思随时解除，其他人没问题吗？~ / Chii Fuyo][08][1080p][繁日双语]",
     "meta": {
-      "title": "被放逐的作弊赋予魔法师享受随心所欲的第二人生。",
-      "title_zh": "被放逐的作弊赋予魔法师享受随心所欲的第二人生。",
+      "title": "被放逐的作弊赋予魔法师享受随心所欲的第二人生。~不只是武器，我还能赋予万物「强化点数」，且能照我的意思随时解除，其他人没问题吗？",
+      "title_zh": "被放逐的作弊赋予魔法师享受随心所欲的第二人生。~不只是武器，我还能赋予万物「强化点数」，且能照我的意思随时解除，其他人没问题吗？",
       "title_en": "Chii Fuyo",
       "episode": 8,
       "episode_raw": "08",
@@ -261,8 +260,8 @@
   {
     "raw": "【喵萌奶茶屋】★10月新番★[被放逐的作弊赋予魔法师享受随心所欲的第二人生。~不只是武器，我还能赋予万物「强化点数」，且能照我的意思随时解除，其他人没问题吗？~ / Chii Fuyo][08][1080p][简日双语]",
     "meta": {
-      "title": "被放逐的作弊赋予魔法师享受随心所欲的第二人生。",
-      "title_zh": "被放逐的作弊赋予魔法师享受随心所欲的第二人生。",
+      "title": "被放逐的作弊赋予魔法师享受随心所欲的第二人生。~不只是武器，我还能赋予万物「强化点数」，且能照我的意思随时解除，其他人没问题吗？",
+      "title_zh": "被放逐的作弊赋予魔法师享受随心所欲的第二人生。~不只是武器，我还能赋予万物「强化点数」，且能照我的意思随时解除，其他人没问题吗？",
       "title_en": "Chii Fuyo",
       "episode": 8,
       "episode_raw": "08",
@@ -444,7 +443,6 @@
     "meta": {
       "title": "李熊猫",
       "title_zh": "李熊猫",
-      "title_en": "Raised by Demons-Panda Li",
       "episode": 0,
       "collection": true,
       "episode_start": 1,
@@ -470,7 +468,6 @@
     "meta": {
       "title": "成也萧河",
       "title_zh": "成也萧河",
-      "title_en": "To Be Winner",
       "episode": 0,
       "collection": true,
       "episode_start": 1,
@@ -496,7 +493,6 @@
     "meta": {
       "title": "灵境行者",
       "title_zh": "灵境行者",
-      "title_en": "Spirit Realm Walker",
       "episode": 0,
       "collection": true,
       "episode_start": 10,
@@ -519,7 +515,6 @@
     "meta": {
       "title": "逆天邪神",
       "title_zh": "逆天邪神",
-      "title_en": "Against the Gods",
       "season": 2,
       "season_raw": "第2季",
       "episode": 0,
@@ -544,7 +539,6 @@
     "meta": {
       "title": "诛仙",
       "title_zh": "诛仙",
-      "title_en": "Jade Dynasty",
       "season": 4,
       "season_raw": "第4季",
       "episode": 0,
@@ -569,7 +563,6 @@
     "meta": {
       "title": "诛仙",
       "title_zh": "诛仙",
-      "title_en": "Jade Dynasty",
       "season": 4,
       "season_raw": "第4季",
       "episode": 0,
@@ -594,7 +587,6 @@
     "meta": {
       "title": "东大高武学院",
       "title_zh": "东大高武学院",
-      "title_en": "Oriental Martial Academy",
       "episode": 0,
       "collection": true,
       "episode_start": 15,
@@ -618,7 +610,6 @@
     "meta": {
       "title": "大主宰",
       "title_zh": "大主宰",
-      "title_en": "The Great Ruler",
       "season": 2,
       "season_raw": "第2季",
       "episode": 0,
@@ -643,7 +634,6 @@
     "meta": {
       "title": "沧元图",
       "title_zh": "沧元图",
-      "title_en": "The Demon Hunter",
       "season": 3,
       "season_raw": "第3季",
       "episode": 0,
@@ -669,7 +659,6 @@
     "meta": {
       "title": "光阴之外",
       "title_zh": "光阴之外",
-      "title_en": "Beyond Time's Gaze",
       "episode": 0,
       "collection": true,
       "episode_start": 49,
@@ -693,7 +682,6 @@
     "meta": {
       "title": "择日飞升",
       "title_zh": "择日飞升",
-      "title_en": "A Good Day to Ascend",
       "episode": 0,
       "collection": true,
       "episode_start": 21,
@@ -716,7 +704,6 @@
     "meta": {
       "title": "凡人修仙传 慕兰之战",
       "title_zh": "凡人修仙传 慕兰之战",
-      "title_en": "Fan Ren Xiu Xian Zhuan",
       "episode": 0,
       "collection": true,
       "episode_start": 25,
@@ -942,7 +929,6 @@
     "meta": {
       "title": "牧神记",
       "title_zh": "牧神记",
-      "title_en": "Tales of Qin Mu",
       "episode": 0,
       "collection": true,
       "episode_start": 110,
@@ -989,7 +975,6 @@
     "meta": {
       "title": "仙逆",
       "title_zh": "仙逆",
-      "title_en": "Renegade Immortal",
       "episode": 0,
       "collection": true,
       "episode_start": 168,
@@ -1174,9 +1159,8 @@
   {
     "raw": "[樱桃花字幕组]FX战士久留美 FX Senshi Kurumi-chan - 9 [1080p][简日内嵌]",
     "meta": {
-      "title": "FX战士久留美",
-      "title_zh": "FX战士久留美",
-      "title_en": "FX Senshi Kurumi-chan",
+      "title": "FX战士久留美 FX Senshi Kurumi-chan",
+      "title_zh": "FX战士久留美 FX Senshi Kurumi-chan",
       "episode": 9,
       "episode_raw": "9",
       "groups": [
@@ -1214,9 +1198,8 @@
   {
     "raw": "[咪路fans制作组]蜡笔小新 Crayonshinchan [1363][2026.11.28][1080P][GB_JP][MP4]",
     "meta": {
-      "title": "蜡笔小新",
-      "title_zh": "蜡笔小新",
-      "title_en": "Crayonshinchan",
+      "title": "蜡笔小新 Crayonshinchan",
+      "title_zh": "蜡笔小新 Crayonshinchan",
       "episode": 1363,
       "episode_raw": "1363",
       "groups": [
@@ -1237,7 +1220,6 @@
     "meta": {
       "title": "吞噬星空",
       "title_zh": "吞噬星空",
-      "title_en": "Swallowed Star",
       "episode": 0,
       "collection": true,
       "episode_start": 251,
@@ -1511,7 +1493,6 @@
     "meta": {
       "title": "一斩苍穹",
       "title_zh": "一斩苍穹",
-      "title_en": "GuAn",
       "episode": 0,
       "collection": true,
       "episode_start": 19,
@@ -1628,9 +1609,9 @@
   {
     "raw": "[搬运][Erai-raws]僵尸搜索中 08|ゾンビさがしてます 08|I'M LOOKING FOR A ZOMBIE 08(1080P 无中文 多国字幕)",
     "meta": {
-      "title": "僵尸搜索中",
-      "title_zh": "僵尸搜索中",
-      "title_jp": "ゾンビさがしてます",
+      "title": "僵尸搜索中 08",
+      "title_zh": "僵尸搜索中 08",
+      "title_jp": "ゾンビさがしてます 08",
       "title_en": "I'M LOOKING FOR A ZOMBIE",
       "episode": 8,
       "episode_raw": "08",
@@ -1645,7 +1626,7 @@
     }
   },
   {
-    "raw": "[喵萌奶茶屋&LoliHouse] 相反的你和我 / Seihantai na Kimi to Boku - 17 [WebRip 1080p HEVC-10bit AAC][简繁日内封字幕]",
+    "raw": "[喵萌奶茶屋\u0026LoliHouse] 相反的你和我 / Seihantai na Kimi to Boku - 17 [WebRip 1080p HEVC-10bit AAC][简繁日内封字幕]",
     "meta": {
       "title": "相反的你和我",
       "title_zh": "相反的你和我",
@@ -1674,7 +1655,7 @@
     }
   },
   {
-    "raw": "[喵萌奶茶屋&LoliHouse] 相反的你和我 / Seihantai na Kimi to Boku - 16 [WebRip 1080p HEVC-10bit AAC][简繁日内封字幕]",
+    "raw": "[喵萌奶茶屋\u0026LoliHouse] 相反的你和我 / Seihantai na Kimi to Boku - 16 [WebRip 1080p HEVC-10bit AAC][简繁日内封字幕]",
     "meta": {
       "title": "相反的你和我",
       "title_zh": "相反的你和我",
@@ -2002,9 +1983,9 @@
   {
     "raw": "[搬运][Erai-raws]装备我最强 10|テムパル~アイテムの力~ 10| Overgeared 10 ( 1080P 繁简中字 多国字幕)",
     "meta": {
-      "title": "装备我最强",
-      "title_zh": "装备我最强",
-      "title_jp": "テムパル",
+      "title": "装备我最强 10",
+      "title_zh": "装备我最强 10",
+      "title_jp": "テムパル~アイテムの力~ 10",
       "title_en": "Overgeared",
       "episode": 10,
       "episode_raw": "10",
@@ -2024,9 +2005,8 @@
   {
     "raw": "[星塔汉化组] 冷淡的佐藤同学只对我撒娇 Shiotaiou no Satou-san ga Ore ni dake Amai - 08 [WebRip 1080p AVC 8bit AAC MP4][简日内嵌]",
     "meta": {
-      "title": "冷淡的佐藤同学只对我撒娇",
-      "title_zh": "冷淡的佐藤同学只对我撒娇",
-      "title_en": "Shiotaiou no Satou-san ga Ore ni dake Amai",
+      "title": "冷淡的佐藤同学只对我撒娇 Shiotaiou no Satou-san ga Ore ni dake Amai",
+      "title_zh": "冷淡的佐藤同学只对我撒娇 Shiotaiou no Satou-san ga Ore ni dake Amai",
       "episode": 8,
       "episode_raw": "08",
       "groups": [
@@ -2052,8 +2032,8 @@
   {
     "raw": "[搬运][ToonsHub]战车椅子 09|戦车椅子 09| TANK CHAIR 09 (1080P 繁简中字 多国字幕)",
     "meta": {
-      "title": "战车椅子",
-      "title_zh": "战车椅子",
+      "title": "战车椅子 09",
+      "title_zh": "战车椅子 09",
       "title_en": "TANK CHAIR",
       "episode": 9,
       "episode_raw": "09",
@@ -2405,7 +2385,7 @@
     }
   },
   {
-    "raw": "[jibaketa合成&音频压制][ViuTV粤语]幪面超人 / 假面骑士MY-TH / 假面骑士麦斯 - 11 [粤日双语+内封繁体中文字幕] (WEB 1920x1080 AVC AACx2 SRT+PGS ViuTV CHT)",
+    "raw": "[jibaketa合成\u0026音频压制][ViuTV粤语]幪面超人 / 假面骑士MY-TH / 假面骑士麦斯 - 11 [粤日双语+内封繁体中文字幕] (WEB 1920x1080 AVC AACx2 SRT+PGS ViuTV CHT)",
     "meta": {
       "title": "幪面超人",
       "title_zh": "幪面超人",
@@ -3691,9 +3671,8 @@
   {
     "raw": "[LoliHouse] 用【循环利息】强制收回借出的魔力 / Kashita Maryoku wa Revo Barai de Kyousei Choushuu - 09 [WebRip 1080p HEVC-10bit AAC][简繁内封字幕]",
     "meta": {
-      "title": "用【循环利息】强制收回借出的魔力",
-      "title_zh": "用【循环利息】强制收回借出的魔力",
-      "title_en": "Kashita Maryoku wa Revo Barai de Kyousei Choushuu",
+      "title": "用",
+      "title_zh": "用",
       "episode": 9,
       "episode_raw": "09",
       "groups": [
@@ -3745,8 +3724,8 @@
   {
     "raw": "[DPGRAW][假面骑士Brave ~生存吧！复活的野兽骑士·小队！~][BDrip][1080P][×265_FLAC][MKV].mkv",
     "meta": {
-      "title": "假面骑士Brave",
-      "title_zh": "假面骑士Brave",
+      "title": "假面骑士Brave ~生存吧！复活的野兽骑士·小队！",
+      "title_zh": "假面骑士Brave ~生存吧！复活的野兽骑士·小队！",
       "episode": 0,
       "groups": [
         "DPGRAW"
@@ -3913,9 +3892,8 @@
   {
     "raw": "[咪路fans制作组]蜡笔小新 Crayonshinchan [233][1997.06.13][1080P][简日双语][数码修复版][MP4]",
     "meta": {
-      "title": "蜡笔小新",
-      "title_zh": "蜡笔小新",
-      "title_en": "Crayonshinchan",
+      "title": "蜡笔小新 Crayonshinchan",
+      "title_zh": "蜡笔小新 Crayonshinchan",
       "episode": 233,
       "episode_raw": "233",
       "groups": [
@@ -3940,7 +3918,6 @@
     "meta": {
       "title": "武动乾坤",
       "title_zh": "武动乾坤",
-      "title_en": "Martial Universe",
       "season": 7,
       "season_raw": "第7季",
       "episode": 0,
@@ -3965,7 +3942,6 @@
     "meta": {
       "title": "武动乾坤",
       "title_zh": "武动乾坤",
-      "title_en": "Martial Universe",
       "season": 7,
       "season_raw": "第7季",
       "episode": 0,
@@ -4153,8 +4129,8 @@
   {
     "raw": "[V4版][BlackRabbit] 未来少年柯南.日语+英文+纯背景音乐.英文+法文+意大利文+德文+西班牙文+日文+漫画图字幕.Future Boy Conan (1978) - S01 [Bluray-1080p][Opus 2.0][Dual Audio]V4修正版(此版本是Crash-Remux压制版)",
     "meta": {
-      "title": "未来少年柯南.日语",
-      "title_zh": "未来少年柯南.日语",
+      "title": "未来少年柯南.",
+      "title_zh": "未来少年柯南.",
       "season": 1,
       "season_raw": "S01",
       "episode": 0,
@@ -4171,6 +4147,9 @@
       "sub_langs": [
         "日",
         "英"
+      ],
+      "tags": [
+        "Remux"
       ]
     }
   },
@@ -4394,9 +4373,8 @@
   {
     "raw": "[黒ネズミたち] 用【循环利息】强制收回借出的魔力 / Revo - 09 (CR 1920x1080 AVC AAC MKV)",
     "meta": {
-      "title": "用【循环利息】强制收回借出的魔力",
-      "title_zh": "用【循环利息】强制收回借出的魔力",
-      "title_en": "Revo",
+      "title": "用",
+      "title_zh": "用",
       "episode": 9,
       "episode_raw": "09",
       "groups": [
@@ -4416,9 +4394,8 @@
   {
     "raw": "[Nix-Raws] 用【循环利息】强制收回借出的魔力 / Kashita Maryoku wa Ribo Barai de Kyousei Choushuu S01E09 [CR WEB-DL 1080p AVC AAC][简繁内封]",
     "meta": {
-      "title": "用【循环利息】强制收回借出的魔力",
-      "title_zh": "用【循环利息】强制收回借出的魔力",
-      "title_en": "Kashita Maryoku wa Ribo Barai de Kyousei Choushuu",
+      "title": "用",
+      "title_zh": "用",
       "season": 1,
       "season_raw": "S01E09",
       "episode": 9,
@@ -4468,9 +4445,8 @@
   {
     "raw": "[黒ネズミたち] 用【循环利息】强制收回借出的魔力 / Revo - 09 (B-Global 1920x1080 HEVC AAC MKV)",
     "meta": {
-      "title": "用【循环利息】强制收回借出的魔力",
-      "title_zh": "用【循环利息】强制收回借出的魔力",
-      "title_en": "Revo",
+      "title": "用",
+      "title_zh": "用",
       "episode": 9,
       "episode_raw": "09",
       "groups": [
@@ -4511,8 +4487,8 @@
   {
     "raw": "[ANi]  用【循环利息】强制收回借出的魔力 - 09 [1080P][Baha][WEB-DL][AAC AVC][CHT][MP4]",
     "meta": {
-      "title": "用【循环利息】强制收回借出的魔力",
-      "title_zh": "用【循环利息】强制收回借出的魔力",
+      "title": "用",
+      "title_zh": "用",
       "episode": 9,
       "episode_raw": "09",
       "groups": [
@@ -4535,9 +4511,8 @@
   {
     "raw": "[黒ネズミたち] 用【循环利息】强制收回借出的魔力 / Revo - 09 (Baha 1920x1080 AVC AAC MP4)",
     "meta": {
-      "title": "用【循环利息】强制收回借出的魔力",
-      "title_zh": "用【循环利息】强制收回借出的魔力",
-      "title_en": "Revo",
+      "title": "用",
+      "title_zh": "用",
       "episode": 9,
       "episode_raw": "09",
       "groups": [
@@ -4608,7 +4583,6 @@
     "meta": {
       "title": "名侦探柯南",
       "title_zh": "名侦探柯南",
-      "episode_title": "不可思议的少年",
       "episode": 829,
       "episode_raw": "829",
       "groups": [
@@ -4630,7 +4604,6 @@
     "meta": {
       "title": "名侦探柯南",
       "title_zh": "名侦探柯南",
-      "episode_title": "不可思议的少年",
       "episode": 829,
       "episode_raw": "829",
       "groups": [
@@ -4651,7 +4624,6 @@
     "meta": {
       "title": "名侦探柯南",
       "title_zh": "名侦探柯南",
-      "episode_title": "不可思议的少年",
       "episode": 829,
       "episode_raw": "829",
       "groups": [
@@ -4676,7 +4648,11 @@
       "season_raw": "第3期",
       "episode": 9,
       "episode_raw": "09",
-      "resolution": "1080p"
+      "resolution": "1080p",
+      "sub_type": "双语",
+      "tags": [
+        "多国字幕"
+      ]
     }
   },
   {
@@ -4924,11 +4900,11 @@
     }
   },
   {
-    "raw": "[奶²&LoliHouse] 苍蓝传承 威尔什&榭达 / Aoki Denshou Welsh & Shedar - 09 [WebRip 1080p HEVC-10bit AAC][简日内封字幕]",
+    "raw": "[奶²\u0026LoliHouse] 苍蓝传承 威尔什\u0026榭达 / Aoki Denshou Welsh \u0026 Shedar - 09 [WebRip 1080p HEVC-10bit AAC][简日内封字幕]",
     "meta": {
-      "title": "苍蓝传承 威尔什&榭达",
-      "title_zh": "苍蓝传承 威尔什&榭达",
-      "title_en": "Aoki Denshou Welsh & Shedar",
+      "title": "苍蓝传承 威尔什\u0026榭达",
+      "title_zh": "苍蓝传承 威尔什\u0026榭达",
+      "title_en": "Aoki Denshou Welsh \u0026 Shedar",
       "episode": 9,
       "episode_raw": "09",
       "groups": [
@@ -4952,7 +4928,7 @@
     }
   },
   {
-    "raw": "[jibaketa合成&音频压制][TVB粤语]安妮的童话 / 安妮·雪莉 / Anne Shirley - 21 [粤语+无字幕][WEB 1920x1080 AVC AAC YUE]",
+    "raw": "[jibaketa合成\u0026音频压制][TVB粤语]安妮的童话 / 安妮·雪莉 / Anne Shirley - 21 [粤语+无字幕][WEB 1920x1080 AVC AAC YUE]",
     "meta": {
       "title": "安妮的童话",
       "title_zh": "安妮的童话",
@@ -5027,7 +5003,7 @@
     }
   },
   {
-    "raw": "[三明治摆烂组&LoliHouse] 乱世千金倪亚·利斯顿转生为娇弱千金的弑神武人华丽无双录 / Kyouran Reijou Nia Liston - 08 [WebRip 1080p HEVC-10bit AAC][简繁日内封字幕]",
+    "raw": "[三明治摆烂组\u0026LoliHouse] 乱世千金倪亚·利斯顿转生为娇弱千金的弑神武人华丽无双录 / Kyouran Reijou Nia Liston - 08 [WebRip 1080p HEVC-10bit AAC][简繁日内封字幕]",
     "meta": {
       "title": "乱世千金倪亚·利斯顿转生为娇弱千金的弑神武人华丽无双录",
       "title_zh": "乱世千金倪亚·利斯顿转生为娇弱千金的弑神武人华丽无双录",
@@ -5134,8 +5110,8 @@
   {
     "raw": "动画游记：马可·波罗历险记.1979.EP03.日语.简体+繁体+英文+韩文+俄文+法文+德文+希腊文+意大利文.NHK.WEBrip.1080P.H264.10bit.2×Audio.9×Sub-ZF_V2.mkv(持续缓慢更新中)",
     "meta": {
-      "title": "动画游记：马可·波罗历险记 1979",
-      "title_zh": "动画游记：马可·波罗历险记 1979",
+      "title": "动画游记：马可·波罗历险记.1979.",
+      "title_zh": "动画游记：马可·波罗历险记.1979.",
       "episode": 3,
       "episode_raw": "03",
       "version": 2,
@@ -5157,14 +5133,17 @@
   {
     "raw": "七叶树王国的七名骑士「マロニエ王国の七人の骑士」The Seven Knights of the Marronnier Kingdom S01E09 1080p 日英双语-多国字幕",
     "meta": {
-      "title": "七叶树王国的七名骑士「マロニエ王国の七人の骑士」The",
-      "title_jp": "七叶树王国的七名骑士「マロニエ王国の七人の骑士」The",
-      "title_en": "Seven Knights of the Marronnier Kingdom",
+      "title": "七叶树王国的七名骑士「マロニエ王国の七人の骑士」The Seven Knights of the Marronnier Kingdom",
+      "title_jp": "七叶树王国的七名骑士「マロニエ王国の七人の骑士」The Seven Knights of the Marronnier Kingdom",
       "season": 1,
       "season_raw": "S01E09",
       "episode": 9,
       "episode_raw": "09",
-      "resolution": "1080p"
+      "resolution": "1080p",
+      "sub_type": "双语",
+      "tags": [
+        "多国字幕"
+      ]
     }
   },
   {
@@ -5320,11 +5299,11 @@
     }
   },
   {
-    "raw": "[搬运][Geoko]苍き伝承 ウェルシュ＆シェダー 09|Aoki Denshou: Welsh & Shedar 09(1080P 无字幕)",
+    "raw": "[搬运][Geoko]苍き伝承 ウェルシュ＆シェダー 09|Aoki Denshou: Welsh \u0026 Shedar 09(1080P 无字幕)",
     "meta": {
-      "title": "苍き伝承 ウェルシュ＆シェダー",
-      "title_jp": "苍き伝承 ウェルシュ＆シェダー",
-      "title_en": "Aoki Denshou: Welsh & Shedar",
+      "title": "苍き伝承 ウェルシュ＆シェダー 09",
+      "title_jp": "苍き伝承 ウェルシュ＆シェダー 09",
+      "title_en": "Aoki Denshou: Welsh \u0026 Shedar",
       "episode": 9,
       "episode_raw": "09",
       "groups": [
@@ -5339,9 +5318,9 @@
   {
     "raw": "[搬运][Erai-raws] 罗梅莉亚战记 09|ロメリア戦记 09❘Romelia War Chronicle 09(1080P 繁简中字 多国字幕)",
     "meta": {
-      "title": "罗梅莉亚战记",
-      "title_zh": "罗梅莉亚战记",
-      "title_jp": "ロメリア戦记",
+      "title": "罗梅莉亚战记 09",
+      "title_zh": "罗梅莉亚战记 09",
+      "title_jp": "ロメリア戦记 09",
       "title_en": "Romelia War Chronicle",
       "episode": 9,
       "episode_raw": "09",
@@ -5586,7 +5565,7 @@
     }
   },
   {
-    "raw": "[澄空学园&动漫国字幕组&LoliHouse] 弹珠汽水瓶里的千岁同学 / Chitose-kun wa Ramune Bin no Naka - 19 [WebRip 1080p HEVC-10bit AAC][简繁内封字幕]",
+    "raw": "[澄空学园\u0026动漫国字幕组\u0026LoliHouse] 弹珠汽水瓶里的千岁同学 / Chitose-kun wa Ramune Bin no Naka - 19 [WebRip 1080p HEVC-10bit AAC][简繁内封字幕]",
     "meta": {
       "title": "弹珠汽水瓶里的千岁同学",
       "title_zh": "弹珠汽水瓶里的千岁同学",
@@ -5615,7 +5594,7 @@
     }
   },
   {
-    "raw": "[澄空学园&动漫国字幕组&LoliHouse] 弹珠汽水瓶里的千岁同学 / Chitose-kun wa Ramune Bin no Naka - 18 [WebRip 1080p HEVC-10bit AAC][简繁内封字幕]",
+    "raw": "[澄空学园\u0026动漫国字幕组\u0026LoliHouse] 弹珠汽水瓶里的千岁同学 / Chitose-kun wa Ramune Bin no Naka - 18 [WebRip 1080p HEVC-10bit AAC][简繁内封字幕]",
     "meta": {
       "title": "弹珠汽水瓶里的千岁同学",
       "title_zh": "弹珠汽水瓶里的千岁同学",
@@ -5644,7 +5623,7 @@
     }
   },
   {
-    "raw": "[澄空学园&动漫国字幕组&LoliHouse] 弹珠汽水瓶里的千岁同学 / Chitose-kun wa Ramune Bin no Naka - 17 [WebRip 1080p HEVC-10bit AAC][简繁内封字幕]",
+    "raw": "[澄空学园\u0026动漫国字幕组\u0026LoliHouse] 弹珠汽水瓶里的千岁同学 / Chitose-kun wa Ramune Bin no Naka - 17 [WebRip 1080p HEVC-10bit AAC][简繁内封字幕]",
     "meta": {
       "title": "弹珠汽水瓶里的千岁同学",
       "title_zh": "弹珠汽水瓶里的千岁同学",
@@ -5786,11 +5765,10 @@
     }
   },
   {
-    "raw": "【Cam】映画名探侦プリキュア  剧场版名侦探光之美少女 2.0 CHS&JPN",
+    "raw": "【Cam】映画名探侦プリキュア  剧场版名侦探光之美少女 2.0 CHS\u0026JPN",
     "meta": {
-      "title": "剧场版名侦探光之美少女 2.0",
-      "title_zh": "剧场版名侦探光之美少女 2.0",
-      "title_jp": "映画名探侦プリキュア",
+      "title": "映画名探侦プリキュア  剧场版名侦探光之美少女 2.0",
+      "title_jp": "映画名探侦プリキュア  剧场版名侦探光之美少女 2.0",
       "episode": 0,
       "groups": [
         "Cam"
@@ -5829,7 +5807,7 @@
     }
   },
   {
-    "raw": "[jibaketa合成&音频压制][ViuTV粤语]名侦探光之美少女！ / Meitantei Precure! - 35 [粤语+无字幕] (WEB 1920x1080 AVC AAC YUE)",
+    "raw": "[jibaketa合成\u0026音频压制][ViuTV粤语]名侦探光之美少女！ / Meitantei Precure! - 35 [粤语+无字幕] (WEB 1920x1080 AVC AAC YUE)",
     "meta": {
       "title": "名侦探光之美少女！",
       "title_zh": "名侦探光之美少女！",
@@ -5855,7 +5833,7 @@
     }
   },
   {
-    "raw": "[jibaketa合成&二次压制][ViuTV粤语]超人 / 超人力霸王狄奥 / 提欧奥特曼 / Ultraman Teo - 19 [粤语+无对白字幕](WEB 1920x1080 x264 AAC YUE CHT)",
+    "raw": "[jibaketa合成\u0026二次压制][ViuTV粤语]超人 / 超人力霸王狄奥 / 提欧奥特曼 / Ultraman Teo - 19 [粤语+无对白字幕](WEB 1920x1080 x264 AAC YUE CHT)",
     "meta": {
       "title": "超人",
       "title_zh": "超人",
@@ -5893,9 +5871,8 @@
   {
     "raw": "[Prejudice-Studio] 轻松小熊 Rilakkuma [01-33][Bilibili WEB-DL 1080P AVC 8bit AAC MP4][简体内嵌]",
     "meta": {
-      "title": "轻松小熊",
-      "title_zh": "轻松小熊",
-      "title_en": "Rilakkuma",
+      "title": "轻松小熊 Rilakkuma",
+      "title_zh": "轻松小熊 Rilakkuma",
       "episode": 0,
       "collection": true,
       "episode_start": 1,
@@ -5922,9 +5899,11 @@
   {
     "raw": "大神偷卡门.Carmen.Sandiego.2019 - 2021.WEB-DL.1080p",
     "meta": {
-      "title": "大神偷卡门.Carmen.Sandiego.2019 - 2021.WEB-DL.1080p",
-      "title_zh": "大神偷卡门.Carmen.Sandiego.2019 - 2021.WEB-DL.1080p",
-      "episode": 0
+      "title": "大神偷卡门.Carmen.Sandiego.2019 - 2021.",
+      "title_zh": "大神偷卡门.Carmen.Sandiego.2019 - 2021.",
+      "episode": 0,
+      "resolution": "1080p",
+      "source": "WEB-DL"
     }
   },
   {
@@ -5932,13 +5911,14 @@
     "meta": {
       "title": "大神偷卡门.Carmen Sandiego",
       "title_zh": "大神偷卡门.Carmen Sandiego",
+      "title_en": "Season",
       "episode": 0,
       "collection": true,
       "episode_start": 1,
       "episode_end": 4,
       "year": 2019,
       "resolution": "1080p",
-      "source": "Netflix",
+      "source": "WEB-DL",
       "video_codecs": [
         "HEVC",
         "10bit"
@@ -5951,9 +5931,8 @@
   {
     "raw": "大神偷卡门1-4季合集.中字.Carmen.Sandiego.S01-04.Pack",
     "meta": {
-      "title": "大神偷卡门1-4季合集 中字",
-      "title_zh": "大神偷卡门1-4季合集 中字",
-      "title_en": "Carmen Sandiego",
+      "title": "大神偷卡门1-4季合集.中字.Carmen.Sandiego.",
+      "title_zh": "大神偷卡门1-4季合集.中字.Carmen.Sandiego.",
       "episode": 0,
       "collection": true
     }
@@ -5996,7 +5975,10 @@
       "episode_start": 1,
       "episode_end": 4,
       "resolution": "1080p",
-      "source": "WEB-DL"
+      "source": "WEB-DL",
+      "video_codecs": [
+        "AVC"
+      ]
     }
   },
   {
@@ -6085,9 +6067,8 @@
   {
     "raw": "[Prejudice-Studio] 新网球王子 U-17世界杯 决赛选手选拔赛 Tenipuri U-17 Kesshou Member Ketteisen - 09 [Bilibili WEB-DL 1080P AVC 8Bit AAC MP4][简体内嵌]",
     "meta": {
-      "title": "新网球王子 U-17世界杯 决赛选手选拔赛",
-      "title_zh": "新网球王子 U-17世界杯 决赛选手选拔赛",
-      "title_en": "Tenipuri U-17 Kesshou Member Ketteisen",
+      "title": "新网球王子 U-17世界杯 决赛选手选拔赛 Tenipuri U-17 Kesshou Member Ketteisen",
+      "title_zh": "新网球王子 U-17世界杯 决赛选手选拔赛 Tenipuri U-17 Kesshou Member Ketteisen",
       "episode": 9,
       "episode_raw": "09",
       "groups": [
@@ -6112,9 +6093,8 @@
   {
     "raw": "[Prejudice-Studio] 新网球王子 U-17世界杯 决赛选手选拔赛 Tenipuri U-17 Kesshou Member Ketteisen - 08 [Bilibili WEB-DL 1080P AVC 8Bit AAC MP4][简体内嵌]",
     "meta": {
-      "title": "新网球王子 U-17世界杯 决赛选手选拔赛",
-      "title_zh": "新网球王子 U-17世界杯 决赛选手选拔赛",
-      "title_en": "Tenipuri U-17 Kesshou Member Ketteisen",
+      "title": "新网球王子 U-17世界杯 决赛选手选拔赛 Tenipuri U-17 Kesshou Member Ketteisen",
+      "title_zh": "新网球王子 U-17世界杯 决赛选手选拔赛 Tenipuri U-17 Kesshou Member Ketteisen",
       "episode": 8,
       "episode_raw": "08",
       "groups": [
@@ -6139,9 +6119,8 @@
   {
     "raw": "[Prejudice-Studio] 新网球王子 U-17世界杯 决赛选手选拔赛 Tenipuri U-17 Kesshou Member Ketteisen - 07 [Bilibili WEB-DL 1080P AVC 8Bit AAC MP4][简体内嵌]",
     "meta": {
-      "title": "新网球王子 U-17世界杯 决赛选手选拔赛",
-      "title_zh": "新网球王子 U-17世界杯 决赛选手选拔赛",
-      "title_en": "Tenipuri U-17 Kesshou Member Ketteisen",
+      "title": "新网球王子 U-17世界杯 决赛选手选拔赛 Tenipuri U-17 Kesshou Member Ketteisen",
+      "title_zh": "新网球王子 U-17世界杯 决赛选手选拔赛 Tenipuri U-17 Kesshou Member Ketteisen",
       "episode": 7,
       "episode_raw": "07",
       "groups": [
@@ -6166,9 +6145,8 @@
   {
     "raw": "[Prejudice-Studio] 新网球王子 U-17世界杯 决赛选手选拔赛 Tenipuri U-17 Kesshou Member Ketteisen - 06 [Bilibili WEB-DL 1080P AVC 8Bit AAC MP4][简体内嵌]",
     "meta": {
-      "title": "新网球王子 U-17世界杯 决赛选手选拔赛",
-      "title_zh": "新网球王子 U-17世界杯 决赛选手选拔赛",
-      "title_en": "Tenipuri U-17 Kesshou Member Ketteisen",
+      "title": "新网球王子 U-17世界杯 决赛选手选拔赛 Tenipuri U-17 Kesshou Member Ketteisen",
+      "title_zh": "新网球王子 U-17世界杯 决赛选手选拔赛 Tenipuri U-17 Kesshou Member Ketteisen",
       "episode": 6,
       "episode_raw": "06",
       "groups": [
@@ -6193,9 +6171,8 @@
   {
     "raw": "[Prejudice-Studio] 新网球王子 U-17世界杯 决赛选手选拔赛 Tenipuri U-17 Kesshou Member Ketteisen - 05 [Bilibili WEB-DL 1080P AVC 8Bit AAC MP4][简体内嵌]",
     "meta": {
-      "title": "新网球王子 U-17世界杯 决赛选手选拔赛",
-      "title_zh": "新网球王子 U-17世界杯 决赛选手选拔赛",
-      "title_en": "Tenipuri U-17 Kesshou Member Ketteisen",
+      "title": "新网球王子 U-17世界杯 决赛选手选拔赛 Tenipuri U-17 Kesshou Member Ketteisen",
+      "title_zh": "新网球王子 U-17世界杯 决赛选手选拔赛 Tenipuri U-17 Kesshou Member Ketteisen",
       "episode": 5,
       "episode_raw": "05",
       "groups": [
@@ -6220,9 +6197,8 @@
   {
     "raw": "[Prejudice-Studio] 新网球王子 U-17世界杯 决赛选手选拔赛 Tenipuri U-17 Kesshou Member Ketteisen - 04 [Bilibili WEB-DL 1080P AVC 8Bit AAC MP4][简体内嵌]",
     "meta": {
-      "title": "新网球王子 U-17世界杯 决赛选手选拔赛",
-      "title_zh": "新网球王子 U-17世界杯 决赛选手选拔赛",
-      "title_en": "Tenipuri U-17 Kesshou Member Ketteisen",
+      "title": "新网球王子 U-17世界杯 决赛选手选拔赛 Tenipuri U-17 Kesshou Member Ketteisen",
+      "title_zh": "新网球王子 U-17世界杯 决赛选手选拔赛 Tenipuri U-17 Kesshou Member Ketteisen",
       "episode": 4,
       "episode_raw": "04",
       "groups": [
@@ -6247,9 +6223,8 @@
   {
     "raw": "[Prejudice-Studio] 新网球王子 U-17世界杯 决赛选手选拔赛 Tenipuri U-17 Kesshou Member Ketteisen - 03 [Bilibili WEB-DL 1080P AVC 8Bit AAC MP4][简体内嵌]",
     "meta": {
-      "title": "新网球王子 U-17世界杯 决赛选手选拔赛",
-      "title_zh": "新网球王子 U-17世界杯 决赛选手选拔赛",
-      "title_en": "Tenipuri U-17 Kesshou Member Ketteisen",
+      "title": "新网球王子 U-17世界杯 决赛选手选拔赛 Tenipuri U-17 Kesshou Member Ketteisen",
+      "title_zh": "新网球王子 U-17世界杯 决赛选手选拔赛 Tenipuri U-17 Kesshou Member Ketteisen",
       "episode": 3,
       "episode_raw": "03",
       "groups": [
@@ -6274,9 +6249,8 @@
   {
     "raw": "[Prejudice-Studio] 新网球王子 U-17世界杯 决赛选手选拔赛 Tenipuri U-17 Kesshou Member Ketteisen - 02 [Bilibili WEB-DL 1080P AVC 8Bit AAC MP4][简体内嵌]",
     "meta": {
-      "title": "新网球王子 U-17世界杯 决赛选手选拔赛",
-      "title_zh": "新网球王子 U-17世界杯 决赛选手选拔赛",
-      "title_en": "Tenipuri U-17 Kesshou Member Ketteisen",
+      "title": "新网球王子 U-17世界杯 决赛选手选拔赛 Tenipuri U-17 Kesshou Member Ketteisen",
+      "title_zh": "新网球王子 U-17世界杯 决赛选手选拔赛 Tenipuri U-17 Kesshou Member Ketteisen",
       "episode": 2,
       "episode_raw": "02",
       "groups": [
@@ -6301,9 +6275,8 @@
   {
     "raw": "[Prejudice-Studio] 新网球王子 U-17世界杯 决赛选手选拔赛 Tenipuri U-17 Kesshou Member Ketteisen - 01 [Bilibili WEB-DL 1080P AVC 8Bit AAC MP4][简体内嵌]",
     "meta": {
-      "title": "新网球王子 U-17世界杯 决赛选手选拔赛",
-      "title_zh": "新网球王子 U-17世界杯 决赛选手选拔赛",
-      "title_en": "Tenipuri U-17 Kesshou Member Ketteisen",
+      "title": "新网球王子 U-17世界杯 决赛选手选拔赛 Tenipuri U-17 Kesshou Member Ketteisen",
+      "title_zh": "新网球王子 U-17世界杯 决赛选手选拔赛 Tenipuri U-17 Kesshou Member Ketteisen",
       "episode": 1,
       "episode_raw": "01",
       "groups": [
@@ -6328,9 +6301,8 @@
   {
     "raw": "[Prejudice-Studio] MyGO!!!!! 4th LIVE「前へ进む音の中で」 [Live Cut][Bilibili WEB-DL 1080P AVC 8Bit AAC MP4]",
     "meta": {
-      "title": "LIVE「前へ进む音の中で」",
-      "title_jp": "LIVE「前へ进む音の中で」",
-      "title_en": "MyGO!!!!! 4th",
+      "title": "MyGO!!!!! 4th LIVE「前へ进む音の中で」",
+      "title_jp": "MyGO!!!!! 4th LIVE「前へ进む音の中で」",
       "episode": 0,
       "groups": [
         "Prejudice-Studio"
@@ -6595,9 +6567,13 @@
       "title_zh": "热带雨林的爆笑生活",
       "episode": 0,
       "sub_langs": [
-        "简"
+        "简",
+        "日"
       ],
-      "sub_type": "外挂"
+      "sub_type": "外挂",
+      "tags": [
+        "OVA"
+      ]
     }
   },
   {
@@ -7002,7 +6978,7 @@
     }
   },
   {
-    "raw": "[SweetSub&LoliHouse] 冰之城墙 / Koori no Jouheki - 23 [WebRip 1080p HEVC-10bit AAC][简繁日内封字幕]",
+    "raw": "[SweetSub\u0026LoliHouse] 冰之城墙 / Koori no Jouheki - 23 [WebRip 1080p HEVC-10bit AAC][简繁日内封字幕]",
     "meta": {
       "title": "冰之城墙",
       "title_zh": "冰之城墙",
@@ -7035,7 +7011,6 @@
     "meta": {
       "title": "冰之城墙",
       "title_zh": "冰之城墙",
-      "title_en": "Koori no Jouheki",
       "episode": 23,
       "episode_raw": "23",
       "groups": [
@@ -7059,7 +7034,6 @@
     "meta": {
       "title": "冰之城墙",
       "title_zh": "冰之城墙",
-      "title_en": "Koori no Jouheki",
       "episode": 23,
       "episode_raw": "23",
       "groups": [

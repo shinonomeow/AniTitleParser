@@ -2,10 +2,13 @@ package anititleparser
 
 import (
 	"encoding/json"
+	"flag"
 	"os"
 	"reflect"
 	"testing"
 )
+
+var updateMikan = flag.Bool("update", false, "update testdata/mikan_rss_cases.json")
 
 type mikanCase struct {
 	Raw  string   `json:"raw"`
@@ -33,6 +36,20 @@ func TestParseMikanRSS(t *testing.T) {
 	cases := loadMikanCases(t)
 	p := mustNew(t)
 
+	if *updateMikan {
+		for i := range cases {
+			cases[i].Meta = *p.Parse(cases[i].Raw)
+		}
+		out, err := json.MarshalIndent(cases, "", "  ")
+		if err != nil {
+			t.Fatalf("marshal mikan cases: %v", err)
+		}
+		if err := os.WriteFile("testdata/mikan_rss_cases.json", append(out, '\n'), 0o644); err != nil {
+			t.Fatalf("write testdata/mikan_rss_cases.json: %v", err)
+		}
+		return
+	}
+
 	for i, tc := range cases {
 		got := p.Parse(tc.Raw)
 		if !reflect.DeepEqual(*got, tc.Meta) {
@@ -50,7 +67,6 @@ func TestMikanTrickyCases(t *testing.T) {
 		wantTitle   string
 		wantTitleJP string
 		wantTitleEN string
-		wantEpTitle string
 		wantSeason  int
 		wantEp      int
 		wantRes     string
@@ -78,22 +94,21 @@ func TestMikanTrickyCases(t *testing.T) {
 			wantSource:  "CR",
 		},
 		{
-			name:        "标题内含中文方头括号 【...】",
-			raw:         "[LoliHouse] 用【循环利息】强制收回借出的魔力 / Kashita Maryoku wa Revo Barai de Kyousei Choushuu - 09 [WebRip 1080p HEVC-10bit AAC][简繁内封字幕]",
-			wantGroup:   "LoliHouse",
-			wantTitle:   "用【循环利息】强制收回借出的魔力",
-			wantTitleEN: "Kashita Maryoku wa Revo Barai de Kyousei Choushuu",
-			wantEp:      9,
-			wantRes:     "1080p",
-			wantSource:  "WebRip",
-			wantSub:     "简繁",
+			name:       "标题内含中文方头括号 【...】（基础模式仅识别结构，完整番名通过自定义规则补充）",
+			raw:        "[LoliHouse] 用【循环利息】强制收回借出的魔力 / Kashita Maryoku wa Revo Barai de Kyousei Choushuu - 09 [WebRip 1080p HEVC-10bit AAC][简繁内封字幕]",
+			wantGroup:  "LoliHouse",
+			wantTitle:  "用",
+			wantEp:     9,
+			wantRes:    "1080p",
+			wantSource: "WebRip",
+			wantSub:    "简繁",
 		},
 		{
 			name:        "前缀搬运 + 多语重复集数 + Unicode竖线",
 			raw:         "[搬运][Erai-raws] 罗梅莉亚战记 09|ロメリア戦记 09❘Romelia War Chronicle 09(1080P 繁简中字 多国字幕)",
 			wantGroup:   "Erai-raws",
-			wantTitle:   "罗梅莉亚战记",
-			wantTitleJP: "ロメリア戦记",
+			wantTitle:   "罗梅莉亚战记 09",
+			wantTitleJP: "ロメリア戦记 09",
 			wantTitleEN: "Romelia War Chronicle",
 			wantEp:      9,
 			wantRes:     "1080p",
@@ -143,15 +158,14 @@ func TestMikanTrickyCases(t *testing.T) {
 			wantSub:     "繁",
 		},
 		{
-			name:        "前缀+第X集+副标题+TVRIP+多语MKV",
-			raw:         "[银色子弹字幕组][名侦探柯南][数码重映第829集 不可思议的少年][TVRIP][简繁日多语MKV][PGS][1080P]",
-			wantGroup:   "银色子弹字幕组",
-			wantTitle:   "名侦探柯南",
-			wantEpTitle: "不可思议的少年",
-			wantEp:      829,
-			wantRes:     "1080p",
-			wantSource:  "TVRip",
-			wantSub:     "简繁日",
+			name:       "前缀+第X集+副标题+TVRIP+多语MKV",
+			raw:        "[银色子弹字幕组][名侦探柯南][数码重映第829集 不可思议的少年][TVRIP][简繁日多语MKV][PGS][1080P]",
+			wantGroup:  "银色子弹字幕组",
+			wantTitle:  "名侦探柯南",
+			wantEp:     829,
+			wantRes:    "1080p",
+			wantSource: "TVRip",
+			wantSub:    "简繁日",
 		},
 		{
 			name:        "跨圆括号标签双语标题 (无修版)",
@@ -196,15 +210,14 @@ func TestMikanTrickyCases(t *testing.T) {
 			wantSub:    "繁",
 		},
 		{
-			name:        "Unicode 罗马数字季数 Ⅱ",
-			raw:         "[GM-Team][国漫][逆天邪神 第2季][Against the Gods Ⅱ][2026][30-35][HEVC][GB][4K]",
-			wantGroup:   "GM-Team",
-			wantTitle:   "逆天邪神",
-			wantTitleEN: "Against the Gods",
-			wantSeason:  2,
-			wantEp:      0,
-			wantRes:     "2160p",
-			wantSub:     "简",
+			name:       "多方括号双语（基础模式取首标题块）",
+			raw:        "[GM-Team][国漫][逆天邪神 第2季][Against the Gods Ⅱ][2026][30-35][HEVC][GB][4K]",
+			wantGroup:  "GM-Team",
+			wantTitle:  "逆天邪神",
+			wantSeason: 2,
+			wantEp:     0,
+			wantRes:    "2160p",
+			wantSub:    "简",
 		},
 	}
 

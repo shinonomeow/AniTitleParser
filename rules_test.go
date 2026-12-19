@@ -35,7 +35,7 @@ func writeRule(t *testing.T, dir, name, content string) {
 func TestUserRulesDir(t *testing.T) {
 	dir := t.TempDir()
 	writeRule(t, dir, "common.toml", `
-[lexicon.source]
+[source]
 MyStream = ["mystream-hd"]
 `)
 	writeRule(t, dir, "groups/mine.toml", `
@@ -44,9 +44,9 @@ name = "我的测试字幕组"
 
 [[rule]]
 match = ["我的测试字幕组"]
-[[rule.pattern]]
-regex   = '第(?P<episode>\d+)回'
-extract = true
+[[rule.episode]]
+regex = '第(?P<episode>\d+)回'
+exact = true
 `)
 	writeRule(t, dir, "README.txt", "not toml")
 
@@ -87,26 +87,102 @@ separators = [" :: "]
 	}
 }
 
+// 演示核心不打特殊补丁的疑难番名，如何通过简单的自定义规则精准补充
+func TestCustomRulesForProblematicTitles(t *testing.T) {
+	p := mustNew(t, inline(`
+# 1. 标题内含方头括号 【...】：用 replace 或 set 一步修复，保留每集集数动态提取
+[[rule]]
+contains = ["用【循环利息】强制收回借出的魔力"]
+replace  = [{ from = "【循环利息】", to = "「循环利息」" }]
+set      = { title_zh = "用【循环利息】强制收回借出的魔力" }
+
+# 2. 裸数字季号（如 "碧蓝之海 2 - 04"）：用 contains + set 固定标题与季数
+[[rule]]
+contains = ["GRAND BLUE 碧蓝之海 2"]
+[rule.set]
+title_zh = "GRAND BLUE 碧蓝之海"
+season   = 2
+
+# 3. 多方括号双语排版（如 [GM-Team][国漫][中文名 第2季][English Name Ⅱ]）：用正则 replace 合并双语块
+[[rule]]
+match   = ["GM-Team"]
+replace = [{ regex = '\[国漫\]\[([^\[\]]+)\]\[([^\[\]]+)\]', to = '[国漫][$1 / $2]' }]
+[[rule.season]]
+regex = '(?P<season>[ⅡⅢⅣⅤⅥⅦⅧⅨⅩ])'
+exact = true
+
+# 4. 番名本身包含媒体词冲突（如某番含 "Remux"）：局部移除词条
+[[rule]]
+contains = ["Remux少女"]
+[rule.remove]
+tags = ["Remux"]
+`))
+
+	// 1) 标题含 【...】 且英文名与集数正常提取
+	m1 := p.Parse("[LoliHouse] 用【循环利息】强制收回借出的魔力 / Kashita Maryoku wa Revo Barai de Kyousei Choushuu - 09 [WebRip 1080p HEVC-10bit AAC][简繁内封字幕]")
+	if m1.Title != "用【循环利息】强制收回借出的魔力" ||
+		m1.TitleEN != "Kashita Maryoku wa Revo Barai de Kyousei Choushuu" ||
+		m1.Episode != 9 || m1.Group() != "LoliHouse" {
+		t.Errorf("inline bracket rule failed: %+v", m1)
+	}
+
+	// 2) 裸数字季号自动固定 Season=2，且不同集数动态识别
+	for _, tc := range []struct {
+		raw    string
+		wantEp int
+	}{
+		{"[ANi] Grand Blue Dreaming /  GRAND BLUE 碧蓝之海 2 - 04 [1080P][Baha][WEB-DL][AAC AVC][CHT][MP4]", 4},
+		{"[ANi] Grand Blue Dreaming /  GRAND BLUE 碧蓝之海 2 - 05 [1080P][Baha][WEB-DL][AAC AVC][CHT][MP4]", 5},
+	} {
+		m := p.Parse(tc.raw)
+		if m.Title != "GRAND BLUE 碧蓝之海" || m.TitleEN != "Grand Blue Dreaming" || m.Season != 2 || m.Episode != tc.wantEp {
+			t.Errorf("bare season rule failed for %q: %+v", tc.raw, m)
+		}
+	}
+
+	// 3) GM-Team 多方括号双语 + Unicode 罗马数字季数
+	m3 := p.Parse("[GM-Team][国漫][逆天邪神 第2季][Against the Gods Ⅱ][2026][30-35][HEVC][GB][4K]")
+	if m3.Group() != "GM-Team" || m3.TitleZH != "逆天邪神" || m3.TitleEN != "Against the Gods" ||
+		m3.Season != 2 || !m3.Collection || m3.EpisodeStart != 30 || m3.EpisodeEnd != 35 {
+		t.Errorf("GM-Team multi-bracket rule failed: %+v", m3)
+	}
+
+	// 4) 局部移除冲突词条后不误伤番名，其他番仍可识别 Remux
+	m4 := p.Parse("[LoliHouse] Remux少女 - 03 [1080p]")
+	if m4.Title != "Remux少女" || m4.Episode != 3 || len(m4.Tags) != 0 {
+		t.Errorf("scoped remove rule failed: %+v", m4)
+	}
+	if mOther := p.Parse("[LoliHouse] 某番 - 01 [BDRip 1080p Remux]"); len(mOther.Tags) != 1 || mOther.Tags[0] != "Remux" {
+		t.Errorf("scoped remove leaked globally: %+v", mOther)
+	}
+}
+
 func TestRulesErrors(t *testing.T) {
 	cases := map[string]string{
-		"syntax":         "invalid = [toml",
-		"unknown key":    "[noise]\nexactt = [\"x\"]\n",
-		"unknown field":  "[lexicon.codec]\nHEVC = []\n",
-		"entry bad key":  "[lexicon.video]\nHEVC = { forms = [\"x\"] }\n",
-		"entry bad type": "[lexicon.video]\nHEVC = { weak = 123 }\n",
-		"combo field":    "[lexicon.combo]\nx = { codec = [\"HEVC\"] }\n",
-		"remove field":   "[remove]\ncodec = [\"HEVC\"]\n",
-		"group no name":   "[[group]]\nforms = [\"x\"]\n",
-		"group episode":   "[[group]]\nname = \"x\"\nepisode = ['第(\\d+)回']\n",
-		"group keep":      "[[group]]\nname = \"x\"\nkeep = [\"y\"]\n",
-		"rule no match":   "[[rule]]\nseparators = [\" :: \"]\n",
-		"rule empty term": "[[rule]]\nmatch = [\" \"]\nseparators = [\" :: \"]\n",
-		"rule bad remove": "[[rule]]\nmatch = [\"x\"]\n[rule.remove]\ncodec = [\"HEVC\"]\n",
-		"rule bad regex":  "[[rule]]\nmatch = [\"x\"]\n[[rule.pattern]]\nregex = '(?P<episode>\\d+'\n",
-		"unknown group":   "[[pattern]]\nregex = '(?P<ep>\\d+)'\n",
-		"bad regex":       "[[pattern]]\nregex = '(?P<episode>\\d+'\n",
-		"no kind":         "[[pattern]]\nregex = 'abc'\n",
-		"bad kind":        "[[pattern]]\nregex = '(?P<episode>\\d+)'\nkind = 'chapter'\n",
+		"syntax":             "invalid = [toml",
+		"unknown key":        "[noise]\nexactt = [\"x\"]\n",
+		"unknown field":      "[codec]\nHEVC = []\n",
+		"entry bad key":      "[video]\nHEVC = { forms = [\"x\"] }\n",
+		"entry bad type":     "[video]\nHEVC = { weak = 123 }\n",
+		"combo field":        "[combo]\nx = { codec = [\"HEVC\"] }\n",
+		"remove field":       "[remove]\ncodec = [\"HEVC\"]\n",
+		"group no name":      "[[group]]\nforms = [\"x\"]\n",
+		"group episode":      "[[group]]\nname = \"x\"\nepisode = ['第(\\d+)回']\n",
+		"group keep":         "[[group]]\nname = \"x\"\nkeep = [\"y\"]\n",
+		"rule no match":      "[[rule]]\nseparators = [\" :: \"]\n",
+		"rule empty term":    "[[rule]]\nmatch = [\" \"]\nseparators = [\" :: \"]\n",
+		"rule empty contain": "[[rule]]\ncontains = [\"\"]\n",
+		"rule empty regex":   "[[rule]]\nregex = \"   \"\n",
+		"rule bad cond re":   "[[rule]]\nregex = \"([unclosed\"\n",
+		"replace empty":      "[[rule]]\nmatch = [\"x\"]\nreplace = [{ to = \"y\" }]\n",
+		"replace both":       "[[rule]]\nmatch = [\"x\"]\nreplace = [{ from = \"a\", regex = \"b\", to = \"c\" }]\n",
+		"replace bad regex":  "[[rule]]\nmatch = [\"x\"]\nreplace = [{ regex = \"([bad\", to = \"c\" }]\n",
+		"set unknown field":  "[[rule]]\nmatch = [\"x\"]\n[rule.set]\nunknown = \"y\"\n",
+		"rule bad remove":    "[[rule]]\nmatch = [\"x\"]\n[rule.remove]\ncodec = [\"HEVC\"]\n",
+		"rule bad regex":     "[[rule]]\nmatch = [\"x\"]\n[[rule.episode]]\nregex = '(?P<episode>\\d+'\n",
+		"unknown group":      "[[episode]]\nregex = '(?P<ep>\\d+)'\n",
+		"bad regex":          "[[episode]]\nregex = '(?P<episode>\\d+'\n",
+		"empty regex":        "[[season]]\nregex = ''\n",
 	}
 	for name, content := range cases {
 		if _, err := New(WithRulesReader(name, strings.NewReader(content))); err == nil {

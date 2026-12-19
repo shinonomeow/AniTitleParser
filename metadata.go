@@ -91,7 +91,7 @@ func (m Metadata) String() string {
 	return b.String()
 }
 
-// Trace 记录一次解析的完整可观测诊断轨迹（通过 ParseWithTrace 获取）
+// Trace 记录一次解析的完整诊断轨迹（通过 ParseWithTrace 获取）
 type Trace struct {
 	Raw          string       `json:"raw"`
 	Cleaned      string       `json:"cleaned"`
@@ -105,7 +105,6 @@ type BlockTrace struct {
 	Raw     string       `json:"raw"`
 	Bracket string       `json:"bracket"`
 	Role    string       `json:"role"`
-	DotMode bool         `json:"dot_mode"`
 	Tokens  []TokenTrace `json:"tokens"`
 }
 
@@ -123,7 +122,7 @@ func (t Trace) String() string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "Raw: %q\nCleaned: %q\nAnchorTokIdx: %d\n", t.Raw, t.Cleaned, t.AnchorTokIdx)
 	for _, blk := range t.Blocks {
-		fmt.Fprintf(&b, "  Block[%d] (%s, role=%s, dot=%v): %q\n", blk.Index, blk.Bracket, blk.Role, blk.DotMode, blk.Raw)
+		fmt.Fprintf(&b, "  Block[%d] (%s, role=%s): %q\n", blk.Index, blk.Bracket, blk.Role, blk.Raw)
 		for _, tok := range blk.Tokens {
 			fmt.Fprintf(&b, "    Tok[%d] %q -> kind=%s conf=%s reason=%s\n",
 				tok.Index, tok.Text, tok.Kind, tok.Confidence, tok.Reason)

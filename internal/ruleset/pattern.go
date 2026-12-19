@@ -6,37 +6,25 @@ import (
 	"strings"
 )
 
-// 集数规则：用正则（Go regexp / RE2 语法）描述"文字 + 数字"的结构，识别季度、集数、合集、版本。
-//
-//	[[pattern]]
-//	regex = 'S(?P<season>\d+)E(?P<episode>\d+(?:\.5)?)'
-//
-// 约定：
-//   - 自动整词匹配（等价于 ^(?i:...)$），大小写不敏感
-//   - 命名分组即槽位：season / episode / episode_end / version；其余分组用匿名分组
-//   - 槽位内容自动转数字：阿拉伯数字、中文数字（十二）、序数（2nd）、英文序数词（second）、罗马数字（Ⅱ）；
-//     episode 允许 ".5" 后缀（半集）
-//   - kind 缺省时按槽位推断：episode_end → collection，episode → episode，season → season，version → version
-
-// PatternDef TOML 中的模板定义
+// PatternDef TOML 中的季/集/合集/版本正则定义
 type PatternDef struct {
 	ID      string `toml:"id"`
 	Regex   string `toml:"regex"`
-	Kind    string `toml:"kind"`    // season / episode / collection / version
-	Tag     string `toml:"tag"`     // 命中时附加的标签（如 END）
-	Extract bool   `toml:"extract"` // 是否在分词阶段直接从块内精确提取成独立词元
+	Tag     string `toml:"tag"`
+	Exact   bool   `toml:"exact"`
 	Disable bool   `toml:"disable"`
 }
 
-// Pattern 编译后的模板
+// Pattern 编译后的结构化数字正则模板
 type Pattern struct {
-	ID      string
-	Source  string
-	Kind    TokenKind
-	Tag     string
-	Extract bool
-	re      *regexp.Regexp
-	slots   []Slot // 与 re 的子匹配一一对应
+	ID       string
+	Source   string
+	Kind     TokenKind
+	Tag      string
+	Exact    bool
+	re       *regexp.Regexp
+	prefixRe *regexp.Regexp // exact = true 时用于分词阶段前缀匹配 ^(?i:...)
+	slots    []Slot
 }
 
 // Slot 数字槽位
@@ -57,7 +45,7 @@ var slotNames = map[string]Slot{
 	"version":     SlotVersion,
 }
 
-// PatternMatch 一次匹配的捕获结果
+// PatternMatch 一次正则匹配的捕获结果
 type PatternMatch struct {
 	Season, Episode, EpisodeEnd, Version int
 	HasSeason, HasEpisode, HasEnd        bool
@@ -65,7 +53,7 @@ type PatternMatch struct {
 	EpisodeRaw                           string
 }
 
-// Match 用整段文本匹配模板
+// Match 用整段文本匹配模板并校验数值合理性
 func (p *Pattern) Match(text string) (PatternMatch, bool) {
 	var m PatternMatch
 	loc := p.re.FindStringSubmatchIndex(text)
@@ -96,7 +84,6 @@ func (p *Pattern) Match(text string) (PatternMatch, bool) {
 			verSt, verEd = st, ed
 		}
 	}
-	// 08v2：集数原文带上紧随其后的版本号
 	if epSt >= 0 && verSt == epEd+1 {
 		m.EpisodeRaw = text[epSt:verEd]
 	}
@@ -106,16 +93,31 @@ func (p *Pattern) Match(text string) (PatternMatch, bool) {
 	return m, true
 }
 
+// MatchPrefix 在分词阶段匹配文本前缀并同时校验槽位数值（如排除 4 位年份、超大数字）
+func (p *Pattern) MatchPrefix(s string) int {
+	if p.prefixRe == nil {
+		return 0
+	}
+	loc := p.prefixRe.FindStringIndex(s)
+	if loc == nil || loc[1] <= 0 {
+		return 0
+	}
+	if _, ok := p.Match(s[:loc[1]]); !ok {
+		return 0
+	}
+	return loc[1]
+}
+
 func (m *PatternMatch) valid() bool {
 	if m.HasSeason && (m.Season < 1 || m.Season > 30) {
 		return false
 	}
-	if m.HasEpisode && !validEpisode(m.Episode, m.EpisodeRaw) {
+	if m.HasEpisode && !ValidEpisode(m.Episode, m.EpisodeRaw) {
 		return false
 	}
 	if m.HasEnd {
 		if !m.HasEpisode {
-			m.Episode = 1 // 全12话：起始集默认为 1
+			m.Episode = 1
 		}
 		if m.EpisodeEnd <= m.Episode || m.EpisodeEnd > 3000 {
 			return false
@@ -124,31 +126,30 @@ func (m *PatternMatch) valid() bool {
 	return m.Version == 0 || (m.Version >= 1 && m.Version <= 9)
 }
 
-func validEpisode(n int, raw string) bool {
+// ValidEpisode 判断集数数值是否合理（排除大于 2000 的大数及 1950..2099 年份）
+func ValidEpisode(n int, raw string) bool {
 	if n > 2000 {
 		return false
 	}
-	return !(len(raw) == 4 && n >= 1950 && n <= 2099) // 4 位年份不是集数
+	return !(len(raw) == 4 && n >= 1950 && n <= 2099)
 }
 
-// --- 编译 ---
-
-func compilePatterns(defs []PatternDef) ([]*Pattern, error) {
+func compilePatterns(kind TokenKind, defs []PatternDef) ([]*Pattern, error) {
 	out := make([]*Pattern, 0, len(defs))
 	for _, d := range defs {
 		if d.Disable {
 			continue
 		}
-		p, err := compilePattern(d)
+		p, err := compilePattern(kind, d)
 		if err != nil {
-			return nil, fmt.Errorf("pattern %q: %w", d.Regex, err)
+			return nil, fmt.Errorf("%s %q: %w", kind, d.Regex, err)
 		}
 		out = append(out, p)
 	}
 	return out, nil
 }
 
-func compilePattern(d PatternDef) (*Pattern, error) {
+func compilePattern(kind TokenKind, d PatternDef) (*Pattern, error) {
 	if strings.TrimSpace(d.Regex) == "" {
 		return nil, fmt.Errorf("empty regex")
 	}
@@ -156,8 +157,13 @@ func compilePattern(d PatternDef) (*Pattern, error) {
 	if err != nil {
 		return nil, err
 	}
-	p := &Pattern{ID: d.ID, Source: d.Regex, Tag: d.Tag, Extract: d.Extract, re: re}
-	used := map[Slot]bool{}
+	p := &Pattern{ID: d.ID, Source: d.Regex, Kind: kind, Tag: d.Tag, Exact: d.Exact, re: re}
+	if d.Exact {
+		p.prefixRe, err = regexp.Compile(`^(?i:` + d.Regex + `)`)
+		if err != nil {
+			return nil, err
+		}
+	}
 	for _, name := range re.SubexpNames()[1:] {
 		slot := SlotNone
 		if name != "" {
@@ -166,46 +172,13 @@ func compilePattern(d PatternDef) (*Pattern, error) {
 				return nil, fmt.Errorf("unknown group name %q (allowed: season, episode, episode_end, version)", name)
 			}
 			slot = s
-			used[s] = true
 		}
 		p.slots = append(p.slots, slot)
-	}
-	if p.Kind, err = patternKind(d.Kind, used); err != nil {
-		return nil, err
 	}
 	return p, nil
 }
 
-func patternKind(explicit string, slots map[Slot]bool) (TokenKind, error) {
-	switch explicit {
-	case "season":
-		return KindSeason, nil
-	case "episode":
-		return KindEpisode, nil
-	case "collection":
-		return KindCollection, nil
-	case "version":
-		return KindVersion, nil
-	case "":
-	default:
-		return KindUnknown, fmt.Errorf("unknown kind %q", explicit)
-	}
-	switch {
-	case slots[SlotEpisodeEnd]:
-		return KindCollection, nil
-	case slots[SlotEpisode]:
-		return KindEpisode, nil
-	case slots[SlotSeason]:
-		return KindSeason, nil
-	case slots[SlotVersion]:
-		return KindVersion, nil
-	}
-	return KindUnknown, fmt.Errorf("cannot infer kind: no season/episode/version group, set kind explicitly")
-}
-
-// --- 数字转换 ---
-
-// parseNumber 自动识别：阿拉伯数字（可带 .5）、中文数字、序数 2nd、英文序数词、罗马数字
+// parseNumber 自动转换：阿拉伯数字（可带 .5）、中文数字、序数 2nd、英文序数词、罗马数字
 func parseNumber(s string) (v int, half bool, ok bool) {
 	if body, found := strings.CutSuffix(s, ".5"); found && body != "" {
 		v, ok = parseUint(body)
@@ -253,12 +226,11 @@ func lookupFold(m map[string]int, s string) (int, bool) {
 
 func cnDigit(r rune) int {
 	if i := strings.IndexRune("一二三四五六七八九十", r); i >= 0 {
-		return i/3 + 1 // 每个汉字 3 字节
+		return i/3 + 1
 	}
 	return -1
 }
 
-// parseChinese 支持 一~九十九
 func parseChinese(s string) (int, bool) {
 	var d [3]int
 	n := 0

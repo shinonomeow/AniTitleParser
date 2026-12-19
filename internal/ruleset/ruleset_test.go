@@ -31,23 +31,23 @@ func TestSelectSingleMultiAndJointBlocks(t *testing.T) {
 	rs := mustRuleset(t, `
 separators = ["/"]
 
-[[pattern]]
-id      = "base_ep"
-regex   = 'EP(?P<episode>\d+)'
-extract = true
+[[episode]]
+id    = "base_ep"
+regex = 'EP(?P<episode>\d+)'
+exact = true
 
 [[rule]]
 id         = "group_a"
 match      = ["GroupA", "组A"]
 separators = [" :: "]
-[[rule.pattern]]
-regex   = '第(?P<episode>\d+)回'
-extract = true
+[[rule.episode]]
+regex = '第(?P<episode>\d+)回'
+exact = true
 
 [[rule]]
 id    = "show_x"
 match = ["ShowX"]
-[rule.lexicon.source]
+[rule.source]
 CustomSrc = ["custom-src"]
 `)
 
@@ -87,13 +87,13 @@ CustomSrc = ["custom-src"]
 
 func TestSelectDisableBasePattern(t *testing.T) {
 	rs := mustRuleset(t, `
-[[pattern]]
+[[episode]]
 id    = "ep_abs"
 regex = '(?P<episode>\d+)\(\d+\)'
 
 [[rule]]
 match = ["SpecialShow"]
-[[rule.pattern]]
+[[rule.episode]]
 id      = "ep_abs"
 disable = true
 `)
@@ -118,5 +118,109 @@ func TestSelectMoreThan64Rules(t *testing.T) {
 	}
 	if c2 := rs.Select([]string{"M68", "M2"}); c2 != c {
 		t.Fatalf("expected order-independent cache hit for >64 rules")
+	}
+}
+
+func TestLexiconDefaultWeakOptInExact(t *testing.T) {
+	rs := mustRuleset(t, `
+[source]
+TS      = []
+Custom  = ["cst"]
+Netflix = { exact = ["Netflix"], weak = ["nf"] }
+WEBDL   = { exact = ["web-dl"] }
+AniOne  = { exact = true, weak = ["ao"] }
+`)
+	c := rs.Base()
+	check := func(form string, wantExact bool) {
+		t.Helper()
+		e, ok := c.LookupDict(form)
+		if !ok {
+			t.Fatalf("expected dict entry for %q", form)
+		}
+		gotExact := !e.StrictContext
+		if gotExact != wantExact {
+			t.Fatalf("%q: exact=%v, want %v", form, gotExact, wantExact)
+		}
+	}
+	check("ts", false)
+	check("custom", false)
+	check("cst", false)
+	check("netflix", true)
+	check("nf", false)
+	check("webdl", false)
+	check("web-dl", true)
+	check("anione", true)
+	check("ao", false)
+}
+
+func TestPatternPriorityOrder(t *testing.T) {
+	rs := mustRuleset(t, `
+[[version]]
+id    = "v"
+regex = 'v(?P<version>\d)'
+exact = true
+
+[[season]]
+id    = "s"
+regex = 'S(?P<season>\d{1,2})'
+exact = true
+
+[[episode]]
+id    = "sxe"
+regex = 'S(?P<season>\d{1,2})E(?P<episode>\d+)'
+exact = true
+
+[[collection]]
+id    = "sr"
+regex = 'S\d{1,2}[-~]S?\d{1,2}'
+exact = true
+`)
+	got := rs.Base().Patterns()
+	want := []TokenKind{KindCollection, KindEpisode, KindSeason, KindVersion}
+	if len(got) != len(want) {
+		t.Fatalf("got %d patterns, want %d", len(got), len(want))
+	}
+	for i, k := range want {
+		if got[i].Kind != k {
+			t.Fatalf("pattern[%d].Kind = %v, want %v", i, got[i].Kind, k)
+		}
+	}
+}
+
+func TestMatchContainsRegexReplaceAndSet(t *testing.T) {
+	rs := mustRuleset(t, `
+[[rule]]
+id       = "revo"
+contains = ["用【循环利息】"]
+replace  = [{ from = "【循环利息】", to = "「循环利息」" }]
+set      = { title_zh = "用【循环利息】强制收回借出的魔力" }
+
+[[rule]]
+id    = "scoped"
+match = ["ANi"]
+regex = '碧蓝之海\s+2'
+[rule.set]
+title_zh = "GRAND BLUE 碧蓝之海"
+season   = 2
+`)
+
+	// 仅 set / replace 的规则无需重编译词表视图，直接复用 base
+	c, matched := rs.Match("[LoliHouse] 用【循环利息】强制收回借出的魔力 - 09", []string{"LoliHouse"})
+	if c != rs.Base() {
+		t.Fatalf("expected base view reused when rule has no RuleSpec overlay")
+	}
+	if len(matched) != 1 || matched[0].Set.TitleZH == nil || *matched[0].Set.TitleZH != "用【循环利息】强制收回借出的魔力" {
+		t.Fatalf("unexpected matched rules: %+v", matched)
+	}
+	if replaced, changed := ApplyReplaces("用【循环利息】强制收回", matched); !changed || replaced != "用「循环利息」强制收回" {
+		t.Fatalf("unexpected replace result: %q (changed=%v)", replaced, changed)
+	}
+
+	// match + regex 同时指定时取交集
+	if cNoGroup, mNoGroup := rs.Match("[LoliHouse] GRAND BLUE 碧蓝之海 2 - 04", []string{"LoliHouse"}); cNoGroup != rs.Base() || len(mNoGroup) != 0 {
+		t.Fatalf("scoped rule should require match=[ANi], got %+v", mNoGroup)
+	}
+	if cHit, mHit := rs.Match("[ANi] GRAND BLUE 碧蓝之海 2 - 04", []string{"ANi"}); cHit != rs.Base() || len(mHit) != 1 || *mHit[0].Set.Season != 2 {
+		t.Fatalf("expected scoped rule to match ANi + 碧蓝之海 2, got %+v", mHit)
 	}
 }

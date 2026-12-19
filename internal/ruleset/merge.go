@@ -3,10 +3,10 @@ package ruleset
 import "strings"
 
 // Merge 将 src 叠加到 dst（src 优先）：
-//   - [remove] 先从 dst 删除指定词条
+//   - [remove] 先从 dst 删除指定词条（大小写不敏感）
 //   - 词条按 (字段, 标准值) 整条替换，组合词按写法替换
-//   - 噪声 / 字幕组后缀 / 分隔符等列表追加去重
-//   - 集数规则按 id 替换，已知字幕组按 name 替换，条件规则按 id 替换（无 id 追加）
+//   - 噪声 / 字幕组后缀 / 分隔符列表追加去重
+//   - 正则规则按 id 替换，已知字幕组按 name 替换，条件规则按 id 替换（无 id 追加）
 func Merge(dst, src *Config) {
 	mergeRuleSpec(&dst.RuleSpec, &src.RuleSpec, false)
 	dst.GroupHint.Suffixes = appendUnique(dst.GroupHint.Suffixes, src.GroupHint.Suffixes...)
@@ -23,7 +23,6 @@ func Merge(dst, src *Config) {
 	}
 }
 
-// applyRule 将命中的条件规则叠加到通用层副本之上（新增集数规则排在通用规则之前）
 func applyRule(dst *Config, rp *RuleProfile) {
 	mergeRuleSpec(&dst.RuleSpec, &rp.RuleSpec, true)
 }
@@ -35,10 +34,13 @@ func mergeRuleSpec(dst, src *RuleSpec, prependNewPatterns bool) {
 	dst.Noise.Block.Exact = appendUnique(dst.Noise.Block.Exact, src.Noise.Block.Exact...)
 	dst.Noise.Block.Prefix = appendUnique(dst.Noise.Block.Prefix, src.Noise.Block.Prefix...)
 	dst.Noise.Block.Contains = appendUnique(dst.Noise.Block.Contains, src.Noise.Block.Contains...)
-	dst.Noise.Extract.Regex = appendUnique(dst.Noise.Extract.Regex, src.Noise.Extract.Regex...)
-	dst.Noise.Extract.Words = appendUnique(dst.Noise.Extract.Words, src.Noise.Extract.Words...)
+	dst.Noise.Exact.Regex = appendUnique(dst.Noise.Exact.Regex, src.Noise.Exact.Regex...)
+	dst.Noise.Exact.Words = appendUnique(dst.Noise.Exact.Words, src.Noise.Exact.Words...)
 	dst.Noise.Weak.Words = appendUnique(dst.Noise.Weak.Words, src.Noise.Weak.Words...)
-	dst.Patterns = mergePatterns(dst.Patterns, src.Patterns, prependNewPatterns)
+	dst.Collection = mergePatterns(dst.Collection, src.Collection, prependNewPatterns)
+	dst.Episode = mergePatterns(dst.Episode, src.Episode, prependNewPatterns)
+	dst.Season = mergePatterns(dst.Season, src.Season, prependNewPatterns)
+	dst.Version = mergePatterns(dst.Version, src.Version, prependNewPatterns)
 	dst.Separators = appendUnique(dst.Separators, src.Separators...)
 }
 
@@ -66,21 +68,26 @@ func mergeLexicon(dst, src *Lexicon) {
 	}
 }
 
-// removeEntries 删除词条
 func removeEntries(lex *Lexicon, remove map[string][]string) {
 	for field, values := range remove {
 		for _, v := range values {
 			if field == "combo" {
-				delete(lex.Combo, v)
+				deleteFold(lex.Combo, v)
 				continue
 			}
-			delete(*lex.field(field), v)
+			deleteFold(*lex.field(field), v)
 		}
 	}
 }
 
-// mergePatterns 带 id 的模板按 id 替换（disable = true 可关闭内置模板）；
-// 新增模板在 prependNew=true 时插到前面（条件规则优先于通用规则），否则追加到末尾。
+func deleteFold[V any](m map[string]V, target string) {
+	for k := range m {
+		if strings.EqualFold(k, target) {
+			delete(m, k)
+		}
+	}
+}
+
 func mergePatterns(dst, src []PatternDef, prependNew bool) []PatternDef {
 	var prepended []PatternDef
 	for _, p := range src {
@@ -101,7 +108,6 @@ func mergePatterns(dst, src []PatternDef, prependNew bool) []PatternDef {
 	return dst
 }
 
-// cloneBase 深拷贝基础层（不含条件规则列表），用于叠加命中的条件规则
 func (c *Config) cloneBase() *Config {
 	out := &Config{}
 	mergeRuleSpec(&out.RuleSpec, &c.RuleSpec, false)
